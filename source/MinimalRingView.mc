@@ -325,10 +325,11 @@ class MinimalRingView extends WatchUi.WatchFace {
     // Small gauge tick between two radii at a Garmin-convention angle.
     hidden function drawTick(dc as Graphics.Dc, cx as Number,
                              cy as Number, r0 as Number, r1 as Number,
-                             deg as Float, color as Number) as Void {
+                             deg as Float, color as Number,
+                             penWidth as Number) as Void {
         var a = deg * 3.14159 / 180.0;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(penWidth);
         dc.drawLine(cx + (r0 * Math.cos(a)).toNumber(),
                     cy - (r0 * Math.sin(a)).toNumber(),
                     cx + (r1 * Math.cos(a)).toNumber(),
@@ -360,8 +361,12 @@ class MinimalRingView extends WatchUi.WatchFace {
         dc.setColor(0x222222, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
         dc.drawArc(cx, cy, 206, Graphics.ARC_CLOCKWISE, 72, -252);
+        // Outer ticks thicker/longer than the small-ring ticks (width 3,
+        // r209..216) so they carry the same visual weight at r=219;
+        // same grey as the small ticks. Inner end stays clear of the
+        // r=206 hairline, outer end meets the ring's inner edge.
         for (var k = 0; k < 10; k++) {
-            drawTick(dc, cx, cy, 211, 216, 75.0 - k * 33.0, 0x5A5A5A);
+            drawTick(dc, cx, cy, 209, 216, 75.0 - k * 33.0, 0x6E6E6E, 3);
         }
 
         // Battery icon + % sitting in the gap, white on a black cutout.
@@ -434,7 +439,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                                          color as Number) as Void {
         var degs = [90.0, 0.0, -90.0, 180.0];
         for (var i = 0; i < 4; i++) {
-            drawTick(dc, cx, cy, 38, 42, degs[i], 0x6E6E6E);
+            drawTick(dc, cx, cy, 38, 42, degs[i], 0x6E6E6E, 2);
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(cx, cy - 44, 4);
@@ -467,6 +472,34 @@ class MinimalRingView extends WatchUi.WatchFace {
         return [md, "（" + dow[dowIdx] + "）"];
     }
 
+    // System font for the weekday kanji, sized to the date digits.
+    // Chakra30 digit ink is 21px (lineHeight == digit height by
+    // construction in make_fonts.py); FONT_SMALL kanji rendered far
+    // larger than the digits on device. CJK glyphs fill most of the
+    // em, so ink height is roughly 0.75 * getFontHeight(). Pick the
+    // candidate whose estimated ink height is closest to the digit
+    // height, preferring slightly smaller over larger (user feedback:
+    // same size or a bit smaller). On this device that lands on
+    // FONT_XTINY or FONT_TINY instead of FONT_SMALL.
+    hidden function kanjiFont(dc as Graphics.Dc,
+                              digitH as Number) as Graphics.FontType {
+        var candidates = [Graphics.FONT_XTINY, Graphics.FONT_TINY,
+                          Graphics.FONT_SMALL];
+        var best = Graphics.FONT_XTINY;
+        var bestScore = 1000000.0;
+        for (var i = 0; i < candidates.size(); i++) {
+            var ink = dc.getFontHeight(candidates[i]) * 0.75;
+            var diff = ink - digitH;
+            // Penalize oversize double: kanji must not exceed digits.
+            var score = (diff > 0) ? diff * 2.0 : -diff;
+            if (score < bestScore) {
+                bestScore = score;
+                best = candidates[i];
+            }
+        }
+        return best;
+    }
+
     hidden function drawDate(dc as Graphics.Dc, w as Number) as Void {
         var parts = dateParts();
         var md = (parts[0] instanceof Lang.String)
@@ -475,18 +508,21 @@ class MinimalRingView extends WatchUi.WatchFace {
             ? parts[1] as Lang.String : "";
         dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
         if (_fontDate != null) {
-            // Digits/slash in Chakra Petch, kanji in the system font.
+            // Digits/slash in Chakra Petch, kanji in a system font
+            // matched to the digit height; both center-aligned on y=70
+            // and the combined width centered as one unit.
+            var kFont = kanjiFont(dc, dc.getFontHeight(_fontDate));
             var mdW = dc.getTextWidthInPixels(md, _fontDate);
-            var dowW = dc.getTextWidthInPixels(dow, Graphics.FONT_SMALL);
+            var dowW = dc.getTextWidthInPixels(dow, kFont);
             var x = (w - mdW - dowW) / 2;
             dc.drawText(x, 70, _fontDate, md,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(x + mdW, 70, Graphics.FONT_SMALL, dow,
+            dc.drawText(x + mdW, 70, kFont, dow,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
-            dc.drawText(w / 2, 70, Graphics.FONT_SMALL, md + dow,
+            dc.drawText(w / 2, 70, Graphics.FONT_TINY, md + dow,
                         Graphics.TEXT_JUSTIFY_CENTER |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         }
@@ -821,8 +857,11 @@ class MinimalRingView extends WatchUi.WatchFace {
                     Graphics.TEXT_JUSTIFY_VCENTER);
         var parts = dateParts();
         dc.setColor(0x424242, Graphics.COLOR_TRANSPARENT);
+        // Whole AOD date in one system font, so digits and kanji are
+        // inherently the same size; FONT_TINY keeps it in proportion
+        // with the main face's date instead of the oversized FONT_SMALL.
         dc.drawText(w / 2 + shiftX * 3, h / 2 + 44 + shiftY * 3,
-                    Graphics.FONT_SMALL,
+                    Graphics.FONT_TINY,
                     ((parts[0] instanceof Lang.String)
                         ? parts[0] as Lang.String : "") +
                     ((parts[1] instanceof Lang.String)

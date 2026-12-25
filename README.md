@@ -148,3 +148,22 @@ installed and colors were changed there, the stored choice carries over.
   every onUpdate (not only onShow/callback) so a value appearing
   later cannot stay stuck at "--"; numOrNull also accepts numeric
   strings. Rebuilt 31,916 bytes, BUILD SUCCESSFUL.
+
+### Date kanji size + outer tick weight (2026-12-25)
+
+- On device the weekday kanji （金） rendered much larger than the
+  Chakra30 date digits (21px ink height): it used FONT_SMALL.
+  drawDate now picks the kanji system font adaptively
+  (FONT_XTINY/FONT_TINY/FONT_SMALL) by measured getFontHeight,
+  estimating CJK ink at ~0.75 x font height and penalizing oversize,
+  so the kanji ends up the same size as or slightly smaller than the
+  digits; both segments stay center-aligned on y=70 and centered as
+  one unit. Fallback (no bitmap font) and AOD date use FONT_TINY
+  (AOD date is a single system font, so digits/kanji already match).
+- Outer battery-ring gauge ticks were too thin vs the small-ring
+  ticks: now pen width 3, r209..216 (length 7, was width 2,
+  r211..216), color brightened 0x5A5A5A -> 0x6E6E6E to match the
+  small ticks. Small-ring ticks unchanged (width 2, r38..42).
+- Rebuilt MinimalRing.prg 32,108 bytes, BUILD SUCCESSFUL,
+  typecheck 2 warnings only (pre-existing guarded-null class).
+  Compile-verified only; on-device result pending.
