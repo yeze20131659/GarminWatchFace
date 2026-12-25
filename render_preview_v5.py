@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""MinimalRing v4 preview: classic gold rings.
+Outer battery ring w/ embedded label, steps+HR row, bottom two gold rings:
+rain probability (weather below) and Body Battery (bolt below)."""
+from PIL import Image, ImageDraw, ImageFont
+import glob
+
+S = 3
+W = 454 * S
+img = Image.new("RGB", (W, W), (0, 0, 0))
+d = ImageDraw.Draw(img)
+WHITE = (255, 255, 255)
+GREY = (190, 190, 190)
+DGREY = (158, 158, 158)
+GOLD = (212, 175, 55)  # #D4AF37
+TRACK = (58, 58, 58)
+
+def font(size, bold=False, cjk=False):
+    if cjk:
+        hits = glob.glob("/usr/share/fonts/**/NotoSansCJK*.ttc", recursive=True)
+        if hits:
+            return ImageFont.truetype(hits[0], size * S)
+    name = "NotoSans-Bold.ttf" if bold else "NotoSans-Regular.ttf"
+    hits = glob.glob(f"/usr/share/fonts/**/{name}", recursive=True)
+    return ImageFont.truetype(hits[0], size * S)
+
+def text(x, y, s, f, fill=WHITE, anchor="mm"):
+    d.text((x * S, y * S), s, font=f, fill=fill, anchor=anchor)
+
+def tw(s, f):
+    return d.textlength(s, font=f) / S
+
+def arc(cx, cy, r, frac, width=4, start=-90, track_frac=1.0):
+    # dark grey track for the incomplete part, gold arc on top
+    d.arc([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S],
+          start=start, end=start + 360 * track_frac, fill=TRACK, width=width * S)
+    d.arc([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S],
+          start=start, end=start + 360 * frac, fill=GOLD, width=width * S)
+
+# --- outer battery ring, label embedded at 12 o'clock ---
+r = 219
+label_deg = 30
+start = -90 + label_deg / 2
+arc(227, 227, r, 0.86 * (360 - label_deg) / 360, width=5, start=start,
+    track_frac=(360 - label_deg) / 360)
+f_small = font(26)
+pct = "86%"
+total = 30 + 8 + tw(pct, f_small)
+x = 227 - total / 2
+d.rectangle([(x - 8) * S, 2 * S, (227 + total / 2 + 8) * S, 38 * S], fill=(0, 0, 0))
+d.rounded_rectangle([x * S, 11 * S, (x + 26) * S, 29 * S], radius=3 * S,
+                    outline=WHITE, width=2 * S)
+d.rectangle([(x + 28) * S, 16 * S, (x + 31) * S, 24 * S], fill=WHITE)
+d.rectangle([(x + 3) * S, 14 * S, (x + 20) * S, 26 * S], fill=WHITE)
+text(x + 38, 20, pct, f_small, anchor="lm")
+
+# --- date ---
+text(227, 72, "12月25日 周五", font(30, cjk=True), fill=GREY)
+
+# --- time ---
+f_time = font(118, bold=True)
+f_sec = font(44, bold=True)
+t = "22:26"
+total = tw(t, f_time) + 10 + tw("05", f_sec)
+x = (454 - total) / 2
+text(x, 172, t, f_time, anchor="lm")
+text(x + tw(t, f_time) + 10, 206, "05", f_sec, fill=DGREY, anchor="lm")
+
+# --- steps + heart rate row (where rain used to be) ---
+f_med = font(36)
+y = 262
+# steps group centered at 150, heart group at 304
+def steps_icon(cx, cy):
+    for dx, dy in [(-7, -4), (7, 2)]:
+        d.ellipse([(cx + dx - 5) * S, (cy + dy - 9) * S,
+                   (cx + dx + 5) * S, (cy + dy + 9) * S], fill=GREY)
+        d.ellipse([(cx + dx - 4) * S, (cy + dy + 13) * S,
+                   (cx + dx + 4) * S, (cy + dy + 21) * S], fill=GREY)
+
+def heart_icon(cx, cy):
+    for dx in (-6, 6):
+        d.ellipse([(cx + dx - 7) * S, (cy - 11) * S,
+                   (cx + dx + 7) * S, (cy + 3) * S], fill=GREY)
+    d.polygon([((cx - 12) * S, (cy - 1) * S), ((cx + 12) * S, (cy - 1) * S),
+               (cx * S, (cy + 14) * S)], fill=GREY)
+
+steps_icon(96, y - 6)
+text(122, y, "8,432", f_med, anchor="lm")
+heart_icon(262, y)
+text(284, y, "72", f_med, anchor="lm")
+
+# --- bottom two gold rings ---
+ring_y, ring_r = 336, 44
+rain_cx, bb_cx = 158, 296
+arc(rain_cx, ring_y, ring_r, 0.20)
+arc(bb_cx, ring_y, ring_r, 0.78)
+f_ring = font(34, bold=True)
+text(rain_cx, ring_y, "20%", f_ring)
+text(bb_cx, ring_y, "78", f_ring)
+
+# below rain ring: today's weather (cloud icon + feels-like)
+def cloud_icon(cx, cy, scale=1.0):
+    s = scale
+    d.arc([(cx - 19 * s) * S, (cy - 9 * s) * S, (cx + 3 * s) * S, (cy + 13 * s) * S],
+          90, 270, fill=GREY, width=max(2, int(3 * s)) * S)
+    d.arc([(cx - 11 * s) * S, (cy - 17 * s) * S, (cx + 15 * s) * S, (cy + 9 * s) * S],
+          180, 360, fill=GREY, width=max(2, int(3 * s)) * S)
+    d.arc([(cx + 3 * s) * S, (cy - 6 * s) * S, (cx + 21 * s) * S, (cy + 12 * s) * S],
+          270, 90, fill=GREY, width=max(2, int(3 * s)) * S)
+    d.line([(cx - 19 * s) * S, (cy + 13 * s) * S, (cx + 21 * s) * S, (cy + 13 * s) * S],
+           fill=GREY, width=max(2, int(3 * s)) * S)
+
+cloud_icon(rain_cx, 402, scale=0.95)
+
+# below BB ring: bolt icon
+pts = [(4, -14), (-8, 3), (-1, 3), (-4, 15), (9, -4), (1, -4)]
+d.polygon([((bb_cx + px) * S, (402 + py) * S) for px, py in pts], fill=GREY)
+
+out = "/home/hatch/workspace/your_files/fenix-faceit/preview-minimalring-v5.png"
+img.save(out)
+print(out)

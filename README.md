@@ -1,0 +1,130 @@
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v12)
+
+Custom Connect IQ watch face matching `preview-minimalring-v11.png`
+(render script: `render_preview_v11.py`, 454x454 layout coordinates),
+except v12 removes the seconds digits so HH:MM is truly centered
+(option B in `preview-minimalring-seconds.png`).
+Pure black background; classic gold `#D4AF37` is used only for rings,
+each over a dark grey `#3A3A3A` track. Texture (v11): metallic gradient
+arcs (deep gold at the start brightening to classic gold, last ~28 deg
+fading into the track at the moving tip), gauge ticks, inner hairline,
+gold start dots on the small rings, outline icons, breathing colon,
+dim gold ring in AOD:
+
+- Outer ring (r=219): watch battery. Battery icon + % embedded at
+  12 o'clock interrupting the ring; gold arc runs clockwise from the
+  right of the label, length = battery % of the remaining arc.
+- Date `MM/DD（曜）` with hardcoded Japanese weekday kanji
+  (日月火水木金土). Digits/slash in the custom font, kanji in the
+  system font.
+- Huge HH:MM truly centered (no seconds digits since v12). The colon
+  breathes (brightness alternates each second, partial update) while
+  awake.
+- Steps (k format: 8432 -> 8.4k) and heart rate, each icon+value group
+  centered over the ring below it.
+- Bottom-left gold ring: precipitation probability % inside, weather
+  condition icon below (sun / moon at night when clear / cloud / rain /
+  snow / thunderstorm / fog). Night rain shows the rain icon, not the
+  moon. No temperature text anywhere.
+- Bottom-right gold ring: Body Battery inside (100 = complete gold
+  circle), bolt icon below.
+
+Font: Chakra Petch Bold (OFL, `fonts/ChakraPetch.ttf`) embedded as
+Connect IQ bitmap fonts for digits/symbols at sizes 118/36/34/30/26.
+Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`).
+
+## Install (Windows)
+1. Download `MinimalRing.prg`.
+2. Connect the watch by USB. Open This PC -> Fenix -> Internal Storage
+   -> GARMIN -> APPS.
+3. Copy `MinimalRing.prg` directly into APPS (no subfolder).
+4. Safely disconnect. On the watch: hold UP (middle-left) -> Watch Face
+   -> select "Minimal Ring". The .prg may disappear from APPS after
+   install; that is normal.
+
+## Colors (adjustable on the watch, no rebuild needed)
+Hold UP -> Watch Face -> Minimal Ring -> Customize:
+- Ring color: tap to cycle White / Light grey / Green / Blue / Cyan /
+  Yellow / Orange / Red / Gold (default Gold on first install)
+- Data color: same palette (default White)
+- Red ring under 20%: toggle (default off; applies to the outer ring)
+Sideloaded faces have no phone settings screen; Customize on the watch
+is the settings route. Choices persist on the watch, so if v1 was
+installed and colors were changed there, the stored choice carries over.
+
+## Notes / limitations
+- Weather comes from Toybox.Weather cached data (Garmin Connect/phone
+  sync): `CurrentConditions.precipitationChance` + `condition`, with
+  today's `DailyForecast` as fallback. No data -> `--%`, grey track
+  only, cloud icon. Freshness follows the phone sync.
+- Night is determined from `Weather.getSunrise/getSunset` at the
+  weather observation location when available, else hour < 6 or >= 18.
+- Body Battery and heart rate come from the Complications API
+  (heart-rate fallback: activity info only).
+  Null Body Battery -> `--`, grey track only.
+- Low-power/AOD: dim time + date shifted each minute for burn-in
+  protection, plus a very dim static gold battery arc (width 3).
+  No ticks/small rings; colon steady. No seconds digits anywhere
+  (removed in v12; a stored showSeconds property from older installs
+  is simply ignored).
+- Gradient derives from the Customize ring color (deep = scaled-down
+  color; gold uses exact deep gold (140,106,31)); tip always fades to
+  the track grey. Arcs are segmented (<=48 solid + 12 fade segments).
+- Built with Connect IQ SDK 9.3.1 + a reconstructed fenix9pro47mm
+  device profile (part number 006-B4953-00, CIQ 6.0.3) because official
+  device profiles require a Garmin developer login. Compile verified
+  (release build + typecheck level 2, warnings only on guarded
+  null checks); simulator/real-device rendering not verified.
+- Rebuild: ./build.sh (uses ./toolchain JDK + SDK, developer_key.der).
+  Output goes to ~/workspace/your_files/fenix-faceit/MinimalRing.prg.
+
+## Debug notes (2026-12-25, first on-device install showed IQ!)
+
+- Most likely cause found in audit: the manifest declared the
+  `SensorHistory` permission, which the SDK permission table does not
+  allow for watch faces (widget/app/data-field only), and the code
+  imported Toybox.SensorHistory for the heart-rate fallback. Removed
+  both the permission and the SensorHistory usage.
+- Also hardened: manifest languages reduced to eng only (no jpn/zhs
+  string resources existed); each bitmap font loads in its own
+  try/catch with system-font fallback in draw code; onUpdate has a
+  top-level try/catch that falls back to a plain system-font time
+  instead of the IQ! screen; weekday index guarded.
+- Checked and cleared: product id fenix9pro47mm / part number
+  006-B4953-00 / CIQ 6.0.3 match official SDK values; minApiLevel
+  4.2.0 matches Complications API; Weather.getSunrise/getSunset and
+  precipitationChance signatures correct and null-guarded; memory
+  (128KB heap, fonts in 3MiB graphics pool) is ample for this face.
+- Diagnostic build: diag/ -> MinimalRingDiag.prg (system fonts, no
+  permissions, no weather/complications). If Diag loads but the full
+  face does not, fault is in full-face features (fonts/complications/
+  weather); if Diag also shows IQ!, fault is device/profile/install
+  level (wrong product target, corrupt copy, firmware issue).
+- Still not verified on a real device or simulator.
+
+### CIQ_LOG analysis (2026-12-25 14:30-14:32Z crashes) — actual root cause
+
+- Log: Unexpected Type Error / Failed invoking <symbol>, stack PCs
+  0x10001c63 / 0x10001c0b / 0x10001b77, firmware 8.26, CIQ 6.0.4.
+  Mapped via release-build debug.xml (monkeyc -r -g): the PCs land in
+  Settings.colorIndex (Application.Properties.getValue call) <-
+  Settings.dataColor <- drawFace. Same PCs in all 4 crashes = same
+  build (v12; the SensorHistory fix alone would not have cured this).
+- Root cause: properties.xml and settings.xml used a `<resources>`
+  root element. The compiler silently ignores them (correct roots are
+  `<properties>` / `<settings>`, per SDK watchface/settings template),
+  so the app shipped with ZERO defined properties. Per Garmin forum
+  bug reports, Properties.getValue() on an app with no properties
+  defined throws an uncatchable "Unexpected Type Error / Failed
+  invoking <symbol>" VM crash — try/catch does not help. Evidence:
+  old .prg contained each property key string once (code literal
+  only); fixed .prg contains them 3x (code + properties + settings).
+- Fix: correct root elements; properties.xml moved to
+  resources/properties/properties.xml. Also hardened all system-API
+  value handling (complications, weather fields, steps, heart rate,
+  Gregorian fields) through a numOrNull() Number/Float/Double check
+  instead of blind `as` casts; SettingsMenu id type guard;
+  onPartialUpdate wrapped in try/catch; ring color defaults to gold
+  even if a property read fails.
+- Rebuilt MinimalRing.prg 31,884 bytes, BUILD SUCCESSFUL, typecheck 2
+  warnings only. Compile-verified only; on-device result pending.

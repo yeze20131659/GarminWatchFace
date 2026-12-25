@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- Minimal Ring diagnostic build: system fonts only, no permissions,
+     no weather/complications/custom resources. If this loads, the
+     device/profile/sideload path is fine and the fault is in the
+     full face's features; if this also shows IQ!, the problem is
+     device/profile/install level. -->
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application entry="DiagApp"
+                    id="b7c41d2e9a0f4c6d8e1a2b3c4d5e6f70"
+                    launcherIcon="@Drawables.LauncherIcon"
+                    minApiLevel="4.2.0"
+                    name="@Strings.AppName"
+                    type="watchface"
+                    version="1.0.0">
+        <iq:products>
+            <iq:product id="fenix9pro47mm"/>
+        </iq:products>
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+    </iq:application>
+</iq:manifest>

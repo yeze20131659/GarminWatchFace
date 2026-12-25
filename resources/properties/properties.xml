@@ -1,0 +1,6 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- Color indexes into the palette in Settings.mc. 0 = white, 8 = gold #D4AF37. -->
+    <property id="ringColor" type="number">8</property>
+    <property id="dataColor" type="number">0</property>
+    <property id="lowBatteryRed" type="boolean">false</property>
+</properties>

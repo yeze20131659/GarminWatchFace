@@ -1,0 +1,33 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- Phone-side settings (only usable if installed via the Connect IQ store;
+         sideloaded builds use the on-watch Customize menu instead). -->
+        <setting propertyKey="@Properties.ringColor" title="Ring color">
+            <settingConfig type="list">
+                <listEntry value="0">White</listEntry>
+                <listEntry value="1">Light grey</listEntry>
+                <listEntry value="2">Green</listEntry>
+                <listEntry value="3">Blue</listEntry>
+                <listEntry value="4">Cyan</listEntry>
+                <listEntry value="5">Yellow</listEntry>
+                <listEntry value="6">Orange</listEntry>
+                <listEntry value="7">Red</listEntry>
+                <listEntry value="8">Gold</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.dataColor" title="Data color">
+            <settingConfig type="list">
+                <listEntry value="0">White</listEntry>
+                <listEntry value="1">Light grey</listEntry>
+                <listEntry value="2">Green</listEntry>
+                <listEntry value="3">Blue</listEntry>
+                <listEntry value="4">Cyan</listEntry>
+                <listEntry value="5">Yellow</listEntry>
+                <listEntry value="6">Orange</listEntry>
+                <listEntry value="7">Red</listEntry>
+                <listEntry value="8">Gold</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.lowBatteryRed" title="Ring turns red under 20%">
+            <settingConfig type="boolean"/>
+        </setting>
+</settings>
