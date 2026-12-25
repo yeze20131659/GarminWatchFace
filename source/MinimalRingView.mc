@@ -13,7 +13,8 @@ import Toybox.Weather;
 // MinimalRing v12: pure-black minimalist face for Fenix 9 Pro 47mm (454x454).
 // Gold (#D4AF37) is used only for rings, over a dark grey track. Texture:
 // metallic gradient arcs (deep gold -> gold -> fade into track at the tip),
-// gauge ticks, inner hairline, gold start dots, outline icons, breathing
+// gauge ticks, inner hairline, gold start dots, solid filled icons,
+// breathing
 // colon, dim gold ring in AOD.
 //  - outer ring = watch battery, icon + % embedded at 12 o'clock
 //  - bottom-left ring = precipitation probability, weather icon below
@@ -691,7 +692,8 @@ class MinimalRingView extends WatchUi.WatchFace {
         return hour < 6 || hour >= 18;
     }
 
-    // Grey line icons: sun / moon / cloud / rain / snow / storm / fog.
+    // Solid grey filled icons: sun / moon / cloud / rain / snow /
+    // storm / fog (rain/fog lines and sun rays remain strokes).
     // Precipitation icons win at night; the moon only replaces a clear sun.
     hidden function drawConditionIcon(dc as Graphics.Dc, cx as Number,
                                       cy as Number, cond as Number,
@@ -737,13 +739,15 @@ class MinimalRingView extends WatchUi.WatchFace {
         dc.setPenWidth(2);
         if (isClear && !isRain && !isSnow && !isStorm && !isFog) {
             if (isNight()) {
-                // Crescent moon outline: outer arc + offset inner arc.
-                dc.drawArc(cx, cy, 12, Graphics.ARC_COUNTER_CLOCKWISE,
-                           60, 300);
-                dc.drawArc(cx + 8, cy, 11, Graphics.ARC_COUNTER_CLOCKWISE,
-                           101, 259);
+                // Filled crescent moon: grey disc with a black offset
+                // disc cut out of it (background is pure black).
+                dc.fillCircle(cx, cy, 12);
+                dc.setColor(Graphics.COLOR_BLACK,
+                            Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(cx + 8, cy, 11);
+                dc.setColor(color, Graphics.COLOR_TRANSPARENT);
             } else {
-                dc.drawCircle(cx, cy, 10);
+                dc.fillCircle(cx, cy, 10);
                 for (var i = 0; i < 8; i++) {
                     var a = i * 3.14159 / 4.0;
                     dc.drawLine(cx + (15 * Math.cos(a)).toNumber(),
@@ -756,25 +760,26 @@ class MinimalRingView extends WatchUi.WatchFace {
             return;
         }
 
-        // Cloud outline (preview geometry, ~40px wide, base at cy+12).
-        dc.drawArc(cx - 8, cy + 2, 11, Graphics.ARC_COUNTER_CLOCKWISE,
-                   90, 270);
-        dc.drawArc(cx + 2, cy - 4, 13, Graphics.ARC_COUNTER_CLOCKWISE,
-                   0, 180);
-        dc.drawArc(cx + 12, cy + 3, 9, Graphics.ARC_CLOCKWISE, 90, 270);
-        dc.drawLine(cx - 19, cy + 12, cx + 21, cy + 12);
+        // Filled cloud (preview geometry, ~40px wide, flat base at
+        // cy+12): union of three discs + body rect, clipped at base.
+        dc.setClip(cx - 20, cy - 18, 42, 31);
+        dc.fillCircle(cx - 8, cy + 2, 11);
+        dc.fillCircle(cx + 2, cy - 4, 13);
+        dc.fillCircle(cx + 12, cy + 3, 9);
+        dc.fillRectangle(cx - 19, cy + 2, 40, 11);
+        dc.clearClip();
         if (isStorm) {
-            drawOutlinePolygon(dc, [[cx + 3, cy + 15], [cx - 6, cy + 24],
-                                    [cx - 1, cy + 24], [cx - 3, cy + 31],
-                                    [cx + 7, cy + 21], [cx + 1, cy + 21]]);
+            dc.fillPolygon([[cx + 3, cy + 15], [cx - 6, cy + 24],
+                            [cx - 1, cy + 24], [cx - 3, cy + 31],
+                            [cx + 7, cy + 21], [cx + 1, cy + 21]]);
         } else if (isRain) {
             dc.drawLine(cx - 10, cy + 17, cx - 14, cy + 26);
             dc.drawLine(cx + 2, cy + 17, cx - 2, cy + 26);
             dc.drawLine(cx + 14, cy + 17, cx + 10, cy + 26);
         } else if (isSnow) {
-            dc.drawCircle(cx - 10, cy + 21, 2);
-            dc.drawCircle(cx + 2, cy + 24, 2);
-            dc.drawCircle(cx + 14, cy + 21, 2);
+            dc.fillCircle(cx - 10, cy + 21, 2);
+            dc.fillCircle(cx + 2, cy + 24, 2);
+            dc.fillCircle(cx + 14, cy + 21, 2);
         } else if (isFog) {
             dc.drawLine(cx - 14, cy + 19, cx + 16, cy + 19);
             dc.drawLine(cx - 10, cy + 26, cx + 12, cy + 26);
@@ -784,49 +789,30 @@ class MinimalRingView extends WatchUi.WatchFace {
 
     // ---- small icons ------------------------------------------------------
 
-    // Closed outline polygon (pen width set by caller).
-    hidden function drawOutlinePolygon(dc as Graphics.Dc,
-                                       pts as Array) as Void {
-        for (var i = 0; i < pts.size(); i++) {
-            var p1 = pts[i] as Array;
-            var p2 = pts[(i + 1) % pts.size()] as Array;
-            dc.drawLine(p1[0] as Number, p1[1] as Number,
-                        p2[0] as Number, p2[1] as Number);
-        }
-    }
-
     hidden function drawStepsIcon(dc as Graphics.Dc, cx as Number,
                                   cy as Number, color as Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawEllipse(cx - 7, cy - 4, 5, 9);
-        dc.drawCircle(cx - 7, cy + 13, 4);
-        dc.drawEllipse(cx + 7, cy + 2, 5, 9);
-        dc.drawCircle(cx + 7, cy + 19, 4);
-        dc.setPenWidth(1);
+        dc.fillEllipse(cx - 7, cy - 4, 5, 9);
+        dc.fillCircle(cx - 7, cy + 13, 4);
+        dc.fillEllipse(cx + 7, cy + 2, 5, 9);
+        dc.fillCircle(cx + 7, cy + 19, 4);
     }
 
     hidden function drawHeartIcon(dc as Graphics.Dc, cx as Number,
                                   cy as Number, color as Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawArc(cx - 6, cy - 5, 7, Graphics.ARC_COUNTER_CLOCKWISE,
-                   0, 180);
-        dc.drawArc(cx + 6, cy - 5, 7, Graphics.ARC_COUNTER_CLOCKWISE,
-                   0, 180);
-        dc.drawLine(cx - 13, cy - 5, cx, cy + 14);
-        dc.drawLine(cx + 13, cy - 5, cx, cy + 14);
-        dc.setPenWidth(1);
+        dc.fillCircle(cx - 6, cy - 4, 7);
+        dc.fillCircle(cx + 6, cy - 4, 7);
+        dc.fillPolygon([[cx - 12, cy - 1], [cx + 12, cy - 1],
+                        [cx, cy + 14]]);
     }
 
     hidden function drawBoltIcon(dc as Graphics.Dc, cx as Number,
                                  cy as Number, color as Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        drawOutlinePolygon(dc, [[cx + 4, cy - 14], [cx - 8, cy + 3],
-                                [cx - 1, cy + 3], [cx - 4, cy + 15],
-                                [cx + 9, cy - 4], [cx + 1, cy - 4]]);
-        dc.setPenWidth(1);
+        dc.fillPolygon([[cx + 4, cy - 14], [cx - 8, cy + 3],
+                        [cx - 1, cy + 3], [cx - 4, cy + 15],
+                        [cx + 9, cy - 4], [cx + 1, cy - 4]]);
     }
 
     // Low-power / AOD: dim time + date shifted each minute for burn-in

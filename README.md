@@ -8,7 +8,8 @@ Pure black background; classic gold `#D4AF37` is used only for rings,
 each over a dark grey `#3A3A3A` track. Texture (v11): metallic gradient
 arcs (deep gold at the start brightening to classic gold, last ~28 deg
 fading into the track at the moving tip), gauge ticks, inner hairline,
-gold start dots on the small rings, outline icons, breathing colon,
+gold start dots on the small rings, solid filled grey icons,
+breathing colon,
 dim gold ring in AOD:
 
 - Outer ring (r=219): watch battery. Battery icon + % embedded at
@@ -166,4 +167,15 @@ installed and colors were changed there, the stored choice carries over.
   small ticks. Small-ring ticks unchanged (width 2, r38..42).
 - Rebuilt MinimalRing.prg 32,108 bytes, BUILD SUCCESSFUL,
   typecheck 2 warnings only (pre-existing guarded-null class).
+  Compile-verified only; on-device result pending.
+
+### Solid filled icons (2026-12-25)
+
+- On device the outline footprint/heart icons looked washed out.
+  All icons are now solid grey fill (same grey, same geometry):
+  footprint, heart, Body Battery bolt, and weather icons (cloud body
+  as a clipped union of discs with flat base, sun disc, crescent moon
+  as a grey disc with black offset cutout, thunderstorm bolt and snow
+  dots filled; rain lines, fog lines and sun rays remain strokes).
+- Rebuilt MinimalRing.prg 31,980 bytes, BUILD SUCCESSFUL.
   Compile-verified only; on-device result pending.
