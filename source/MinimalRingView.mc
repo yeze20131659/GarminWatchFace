@@ -104,6 +104,11 @@ class MinimalRingView extends WatchUi.WatchFace {
         if (v instanceof Lang.Float || v instanceof Lang.Double) {
             return (v as Lang.Float).toNumber();
         }
+        if (v instanceof Lang.String) {
+            // Some complications deliver numeric strings; toNumber()
+            // returns null when the string is not a number.
+            return (v as Lang.String).toNumber();
+        }
         return null;
     }
 
@@ -198,6 +203,11 @@ class MinimalRingView extends WatchUi.WatchFace {
 
     function onUpdate(dc as Graphics.Dc) as Void {
         try {
+            // Re-read complications on every full update (once a minute
+            // plus wake), not only onShow/callback: on a fresh watch
+            // Body Battery may be null at onShow and appear later, and
+            // a missed change callback must not leave "--" stuck.
+            refreshComplications();
             drawFace(dc);
         } catch (e) {
             // Last-resort fallback: never show the IQ! error screen.

@@ -128,3 +128,23 @@ installed and colors were changed there, the stored choice carries over.
   even if a property read fails.
 - Rebuilt MinimalRing.prg 31,884 bytes, BUILD SUCCESSFUL, typecheck 2
   warnings only. Compile-verified only; on-device result pending.
+
+### Body Battery "--" on device (2026-12-25)
+
+- Face works on device (fw 8.26) after properties fix; precipitation
+  % shows, Body Battery ring showed "--".
+- Audit: code path is correct per SDK 9.3.1 docs —
+  COMPLICATION_TYPE_BODY_BATTERY (23, API 4.2.0), value documented as
+  Number or null, ComplicationSubscriber permission present,
+  subscribeToUpdates + change callback registered in onShow,
+  getComplication + numOrNull handling. HR uses the same pattern.
+- Most likely explanation: fresh watch (bought same day) has no Body
+  Battery value yet — Garmin needs wear/HRV data and typically a
+  night of sleep before Body Battery populates; the complication
+  legitimately returns null until then. Check the watch's own Body
+  Battery glance: if it also shows "--", it is a data issue, not the
+  face.
+- Hardening applied anyway: refreshComplications() now also runs on
+  every onUpdate (not only onShow/callback) so a value appearing
+  later cannot stay stuck at "--"; numOrNull also accepts numeric
+  strings. Rebuilt 31,916 bytes, BUILD SUCCESSFUL.
