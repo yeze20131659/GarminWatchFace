@@ -9,12 +9,15 @@ lower rows (steps/HR y=232, small rings y=312), outer tick right of
 the battery removed, and gold annular-sector extensions that are one
 piece with the outer ring (outer arc = ring outer edge r=222, inner
 arc concentric, radial sides; sampled fillPolygon): top sector
-(20 deg, inner r=202) engraved with a black battery outline and the
-battery number inside (no % sign), bottom sector (38 deg, inner
-r=194) engraved with FENIX PRO arc lettering (pre-rendered transparent
-PNG via `make_logo.py`, since Monkey C cannot rotate text). Sectors
+(20 deg, inner r=194) engraved with the battery number + a small
+bolt directly on the gold (no battery box, no % sign; group centered
+for any digit count), bottom sector (38 deg, inner r=194) engraved
+with FENIX PRO arc lettering in Michroma (stroke-boldened; FENIX
+black, PRO white; pre-rendered transparent PNG via `make_logo.py`,
+since Monkey C cannot rotate text). Body Battery icon is the Garmin-
+style blue arms-up bust figure (no gauge arc, no bolt). Sectors
 follow the Customize ring color (top also follows low-battery red);
-engraved glyphs stay black. v14: flat vivid iOS-rounded icons
+engraved glyphs stay black/white. v14: flat vivid iOS-rounded icons
 (light-green two-shoe-print steps, red heart, white bust + yellow bolt
 for Body Battery, vivid weather set with wide flat clouds and capsule
 rain/fog/sun-ray lines, big snowflake for snow), thicker gold rings
@@ -30,7 +33,7 @@ breathing colon,
 dim gold ring in AOD:
 
 - Outer ring (r=219): watch battery. Gold sector extension at
-  12 o'clock with black battery outline + number inside; gold arc
+  12 o'clock with battery number + small bolt engraved; gold arc
   runs clockwise from the sector's right end, length = battery % of
   the remaining 340 deg. Matching sector at 6 o'clock: FENIX PRO.
 - Date `MM/DD（曜）` with hardcoded Japanese weekday kanji
@@ -46,11 +49,11 @@ dim gold ring in AOD:
   snow / thunderstorm / fog). Night rain shows the rain icon, not the
   moon. No temperature text anywhere.
 - Bottom-right gold ring: Body Battery inside (100 = complete gold
-  circle), bust + bolt icon below.
+  circle), blue arms-up figure icon below.
 
 Font: Comfortaa Bold (OFL, `fonts/Comfortaa.ttf`, variable font
 instanced at weight 700 in the generator) embedded as Connect IQ
-bitmap fonts for digits/symbols at sizes 128/36/34/30/16.
+bitmap fonts for digits/symbols at sizes 128/36/34/30/22.
 Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`)
 and `python3 make_logo.py` (arc lettering PNG).
 

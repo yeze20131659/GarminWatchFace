@@ -37,12 +37,11 @@ _pts=[]
 for _a in [260+_i*0.5 for _i in range(41)]:
     _r=math.radians(_a); _pts.append(((227+222*math.cos(_r))*S,(227+222*math.sin(_r))*S))
 for _a in [280-_i*0.5 for _i in range(41)]:
-    _r=math.radians(_a); _pts.append(((227+202*math.cos(_r))*S,(227+202*math.sin(_r))*S))
+    _r=math.radians(_a); _pts.append(((227+194*math.cos(_r))*S,(227+194*math.sin(_r))*S))
 d.polygon(_pts,fill=GOLD)
-_bw,_bh=52,17; _bx,_by=227-_bw/2-3,15-_bh/2
-d.rounded_rectangle([_bx*S,_by*S,(_bx+_bw)*S,(_by+_bh)*S],radius=4*S,outline=(0,0,0),width=2*S)
-d.rectangle([(_bx+_bw+2)*S,(15-4)*S,(_bx+_bw+5)*S,(15+4)*S],fill=(0,0,0))
-text(_bx+_bw/2,16,"86",font(16),fill=(0,0,0))
+text(218,19,"86",font(22),fill=(0,0,0))
+_bx=248
+d.polygon([((_bx+3)*S,8*S),((_bx-5)*S,19*S),(_bx*S,19*S),((_bx-3)*S,28*S),((_bx+5)*S,15*S),(_bx*S,15*S)],fill=(0,0,0))
 # hairline + ticks
 d.arc([(227-206)*S,(227-206)*S,(227+206)*S,(227+206)*S],start=-70,end=250,fill=(34,34,34),width=1*S)
 for k in range(1,10):
@@ -97,14 +96,10 @@ for dx in (-16,0,16):
     x0,y0=cx+dx,cy+16
     d.line([(x0*S,y0*S),((x0-5)*S,(y0+9)*S)],fill=BLUE,width=4*S)
     for px,py in [(x0,y0),(x0-5,y0+9)]: d.ellipse([(px-2)*S,(py-2)*S,(px+2)*S,(py+2)*S],fill=BLUE)
-# body battery bust below right ring
-cx,cy,sc=296,384,0.8
-d.ellipse([(cx-11*sc)*S,(cy-30*sc)*S,(cx+11*sc)*S,(cy-8*sc)*S],fill=WHITE)
-d.pieslice([(cx-24*sc)*S,(cy-6*sc)*S,(cx+24*sc)*S,(cy+34*sc)*S],180,360,fill=WHITE)
-d.rectangle([(cx-24*sc)*S,(cy+13*sc)*S,(cx+24*sc)*S,(cy+15*sc)*S],fill=WHITE)
-pts=[(cx+3*sc,cy-2*sc),(cx-7*sc,cy+12*sc),(cx,cy+12*sc),(cx-3*sc,cy+24*sc),(cx+8*sc,cy+9*sc),(cx+1*sc,cy+9*sc)]
-d.polygon([(px*S,py*S) for px,py in pts],fill=YELLOW)
-
+# body battery: Garmin official style - segmented arc + blue bust figure
+cx,cy=296,384; col=(90,170,255)
+d.ellipse([(cx-6)*S,(cy-13)*S,(cx+6)*S,(cy-1)*S],fill=col)
+d.polygon([((cx-13)*S,(cy-12)*S),((cx-7)*S,(cy-15)*S),((cx-4)*S,(cy-3)*S),((cx+4)*S,(cy-3)*S),((cx+7)*S,(cy-15)*S),((cx+13)*S,(cy-12)*S),((cx+9)*S,(cy+2)*S),((cx+8)*S,(cy+16)*S),((cx-8)*S,(cy+16)*S),((cx-9)*S,(cy+2)*S)],fill=col)
 # FENIX PRO gold band: ring widens at bottom, letters engraved along arc
 _pts=[]
 for _a in [71+_i*0.5 for _i in range(77)]:
@@ -112,7 +107,7 @@ for _a in [71+_i*0.5 for _i in range(77)]:
 for _a in [109-_i*0.5 for _i in range(77)]:
     _r=math.radians(_a); _pts.append(((227+194*math.cos(_r))*S,(227+194*math.sin(_r))*S))
 d.polygon(_pts,fill=GOLD)
-_lf=font(17); _word="FENIX PRO"; _sp=3
+_lf=ImageFont.truetype("fonts/Michroma.ttf",15*S); _word="FENIX PRO"; _sp=2
 _widths=[tw(c,_lf) for c in _word]; _total=sum(_widths)+_sp*(len(_word)-1)
 _a=-(_total/208)/2
 for _c,_w in zip(_word,_widths):
@@ -120,7 +115,8 @@ for _c,_w in zip(_word,_widths):
     if _c!=" ":
         _x=227+208*math.sin(_mid); _y=227+208*math.cos(_mid)-2
         _t=Image.new("RGBA",(60*S,60*S),(0,0,0,0)); _td=ImageDraw.Draw(_t)
-        _td.text((30*S,30*S),_c,font=_lf,fill=(0,0,0,255),anchor="mm")
+        _col=(255,255,255,255) if _word.index(_c)>=6 or _c in "PRO" and _a>0 else (0,0,0,255)
+        _td.text((30*S,30*S),_c,font=_lf,fill=_col,anchor="mm",stroke_width=int(0.7*S),stroke_fill=_col)
         _t=_t.rotate(math.degrees(_mid),resample=Image.BICUBIC,center=(30*S,30*S))
         img.paste(_t,(int((_x-30)*S),int((_y-30)*S)),_t)
     _a+=(_w+_sp)/208

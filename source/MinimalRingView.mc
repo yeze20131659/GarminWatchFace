@@ -17,7 +17,7 @@ import Toybox.Weather;
 // iOS-rounded icons, breathing colon, dim gold ring in AOD.
 //  - outer ring = watch battery, icon + % embedded at 12 o'clock
 //  - bottom-left ring = precipitation probability, weather icon below
-//  - bottom-right ring = Body Battery, bust + bolt icon below
+//  - bottom-right ring = Body Battery, blue arms-up figure below
 // Date MM/DD（曜）, huge HH:MM truly centered (no seconds; colon breathes),
 // steps (k format) / heart rate.
 // Layout coordinates follow render_preview_v15.py (454x454 space).
@@ -100,7 +100,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                 as FontResource;
         } catch (e) { _fontDate = null; }
         try {
-            _fontBatt = WatchUi.loadResource($.Rez.Fonts.Comfort16)
+            _fontBatt = WatchUi.loadResource($.Rez.Fonts.Comfort22)
                 as FontResource;
         } catch (e) { _fontBatt = null; }
         try {
@@ -426,24 +426,24 @@ class MinimalRingView extends WatchUi.WatchFace {
                      TICK_GREY, 5);
         }
 
-        // Top gold sector (inner r=202) with black battery outline
-        // engraved: number inside, no % sign. Sector follows the ring
-        // color (including low-battery red); glyphs stay black.
-        drawSector(dc, cx, cy, 222, 202, 80, 100, color);
+        // Top gold sector (inner r=194) with number + small bolt
+        // engraved directly (no battery box, v15 tweak A). Sector
+        // follows the ring color (including low-battery red); glyphs
+        // stay black. Number+bolt group is centered as a whole, so
+        // 1- and 3-digit values stay centered with the bolt following.
+        drawSector(dc, cx, cy, 222, 194, 80, 100, color);
         var text = battery.toNumber().toString();
         var font = fontOr(_fontBatt, Graphics.FONT_XTINY);
         var tw = dc.getTextWidthInPixels(text, font);
-        var bw = 52;
-        if (tw + 16 > bw) { bw = tw + 16; }
-        var bx = cx - bw / 2 - 3;
+        var total = tw + 20; // 10 gap + 10 bolt width (preview)
+        var startX = cx - total / 2;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawRoundedRectangle(bx, 7, bw, 17, 4);
-        dc.fillRectangle(bx + bw + 2, 11, 3, 8);
-        dc.setPenWidth(1);
-        dc.drawText(bx + bw / 2, 16, font, text,
+        dc.drawText(startX + tw / 2, 19, font, text,
                     Graphics.TEXT_JUSTIFY_CENTER |
                     Graphics.TEXT_JUSTIFY_VCENTER);
+        var bx = startX + tw + 15; // bolt center x (preview 248 @86)
+        dc.fillPolygon([[bx + 3, 8], [bx - 5, 19], [bx, 19],
+                        [bx - 3, 28], [bx + 5, 15], [bx, 15]]);
     }
 
     // Bottom gold sector (inner r=194) with FENIX PRO arc lettering
@@ -948,22 +948,18 @@ class MinimalRingView extends WatchUi.WatchFace {
                         [cx, cy + 14]]);
     }
 
-    // Body Battery: white human bust silhouette (head + shoulders)
-    // with a yellow bolt on the chest, preview scale 0.8 at (296,402).
+    // Body Battery: Garmin-style blue arms-up bust figure (no gauge
+    // arc, no bolt, no legs), preview center (296,384), (90,170,255).
     hidden function drawBodyBatteryIcon(dc as Graphics.Dc,
                                         cx as Number,
                                         cy as Number) as Void {
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy - 15, 9);
-        // Shoulders: top half of a wide ellipse, clipped at its base.
-        dc.setClip(cx - 20, cy - 6, 40, 18);
-        dc.fillEllipse(cx, cy + 11, 19, 16);
-        dc.clearClip();
-        dc.fillRectangle(cx - 19, cy + 10, 38, 2);
-        dc.setColor(BOLT_YELLOW, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[cx + 2, cy - 2], [cx - 6, cy + 10],
-                        [cx, cy + 10], [cx - 2, cy + 19],
-                        [cx + 6, cy + 7], [cx + 1, cy + 7]]);
+        dc.setColor(0x5AAAFF, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy - 7, 6);
+        dc.fillPolygon([[cx - 13, cy - 12], [cx - 7, cy - 15],
+                        [cx - 4, cy - 3], [cx + 4, cy - 3],
+                        [cx + 7, cy - 15], [cx + 13, cy - 12],
+                        [cx + 9, cy + 2], [cx + 8, cy + 16],
+                        [cx - 8, cy + 16], [cx - 9, cy + 2]]);
     }
 
     // Low-power / AOD: dim time + date shifted each minute for burn-in
