@@ -12,9 +12,12 @@ arc concentric, radial sides; sampled fillPolygon): top sector
 (20 deg, inner r=194) engraved with the battery number + a small
 bolt directly on the gold (no battery box, no % sign; group centered
 for any digit count), bottom sector (38 deg, inner r=194) engraved
-with FENIX PRO arc lettering in Michroma (stroke-boldened; FENIX
-black, PRO white; pre-rendered transparent PNG via `make_logo.py`,
-since Monkey C cannot rotate text). Body Battery icon is the Garmin-
+with FENIX PRO arc lettering in Michroma (stroke-boldened, PRO
+bolder; FENIX black, PRO white). Since Monkey C cannot rotate
+text, `make_logo.py` pre-renders the lettering as an anti-aliased
+bitmap FONT (glyph F = FENIX part, P = PRO part) drawn via
+setColor -- a bitmap drawable was palette-quantized with a single
+transparent colour and looked jagged on device. Body Battery icon is the Garmin-
 style blue arms-up bust figure (no gauge arc, no bolt). Sectors
 follow the Customize ring color (top also follows low-battery red);
 engraved glyphs stay black/white. v14: flat vivid iOS-rounded icons
@@ -42,8 +45,9 @@ dim gold ring in AOD:
 - Huge HH:MM truly centered (no seconds digits since v12). The colon
   breathes (brightness alternates each second, partial update) while
   awake.
-- Steps (k format: 8432 -> 8.4k) and heart rate, each icon+value group
-  centered over the ring below it.
+- Steps (k format: 8432 -> 8.4k) and heart rate: the NUMBER is
+  centered on the ring axis below (158/296, same as ring and
+  weather/figure icon), icon left of the number.
 - Bottom-left gold ring: precipitation probability % inside, weather
   condition icon below (sun / moon at night when clear / cloud / rain /
   snow / thunderstorm / fog). Night rain shows the rain icon, not the
@@ -55,7 +59,11 @@ Font: Comfortaa Bold (OFL, `fonts/Comfortaa.ttf`, variable font
 instanced at weight 700 in the generator) embedded as Connect IQ
 bitmap fonts for digits/symbols at sizes 128/36/34/30/22.
 Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`)
-and `python3 make_logo.py` (arc lettering PNG).
+and `python3 make_logo.py` (arc lettering font). Font atlases are
+RGBA with coverage in all four channels, rendered 2x and
+downscaled; `fonts.xml` sets antialias="true" on every font --
+without it the resource compiler quantizes glyphs to 1-bit and
+edges are jagged on device (SDK Resources doc; v15 bug).
 
 ## Install (Windows)
 1. Download `MinimalRing.prg`.

@@ -56,7 +56,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _fontRing as Graphics.FontType or Null = null;
     hidden var _fontDate as Graphics.FontType or Null = null;
     hidden var _fontBatt as Graphics.FontType or Null = null;
-    hidden var _logo as WatchUi.BitmapResource or Null = null;
+    hidden var _logo as Graphics.FontType or Null = null;
 
     // Colon clip region for the breathing-colon partial update.
     hidden var _colonX as Number = 0;
@@ -104,8 +104,8 @@ class MinimalRingView extends WatchUi.WatchFace {
                 as FontResource;
         } catch (e) { _fontBatt = null; }
         try {
-            _logo = WatchUi.loadResource($.Rez.Drawables.LogoFenixPro)
-                as BitmapResource;
+            _logo = WatchUi.loadResource($.Rez.Fonts.LogoFont)
+                as FontResource;
         } catch (e) { _logo = null; }
     }
 
@@ -447,13 +447,21 @@ class MinimalRingView extends WatchUi.WatchFace {
     }
 
     // Bottom gold sector (inner r=194) with FENIX PRO arc lettering
-    // (pre-rendered transparent PNG, see make_logo.py). Drawn last so
-    // it covers the bottom gauge tick, as in the preview.
+    // (anti-aliased bitmap font, see make_logo.py; F=FENIX drawn
+    // black, P=PRO drawn white). Drawn last so it covers the
+    // bottom gauge tick, as in the preview.
     hidden function drawLogoSector(dc as Graphics.Dc) as Void {
         drawSector(dc, 227, 227, 222, 194, 251, 289,
                    Settings.ringColor());
         if (_logo != null) {
-            dc.drawBitmap(140, 400, _logo);
+            dc.setColor(Graphics.COLOR_BLACK,
+                        Graphics.COLOR_TRANSPARENT);
+            dc.drawText(140, 400, _logo, "F",
+                        Graphics.TEXT_JUSTIFY_LEFT);
+            dc.setColor(Graphics.COLOR_WHITE,
+                        Graphics.COLOR_TRANSPARENT);
+            dc.drawText(140, 400, _logo, "P",
+                        Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
 
@@ -668,21 +676,21 @@ class MinimalRingView extends WatchUi.WatchFace {
         }
         var hrText = (hr != null && hr > 0) ? hr.toString() : "--";
 
-        // Each icon+value group is centered on its ring center below.
-        var sw = 30 + 8 + dc.getTextWidthInPixels(steps, font);
-        var sx = 158 - sw / 2;
-        drawStepsIcon(dc, sx + 15, y - 6, STEP_GREEN);
+        // The NUMBER is centered on its ring center below (158/296,
+        // same axis as ring + weather/figure icon); the icon sits
+        // left of the number and moves with its width.
+        var sw = dc.getTextWidthInPixels(steps, font);
+        drawStepsIcon(dc, 158 - sw / 2 - 8 - 15, y - 6, STEP_GREEN);
         dc.setColor(dataColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(sx + 38, y, font, steps,
-                    Graphics.TEXT_JUSTIFY_LEFT |
+        dc.drawText(158, y, font, steps,
+                    Graphics.TEXT_JUSTIFY_CENTER |
                     Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var hw = 26 + 8 + dc.getTextWidthInPixels(hrText, font);
-        var hx = 296 - hw / 2;
-        drawHeartIcon(dc, hx + 13, y, HEART_RED);
+        var hw = dc.getTextWidthInPixels(hrText, font);
+        drawHeartIcon(dc, 296 - hw / 2 - 8 - 13, y, HEART_RED);
         dc.setColor(dataColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(hx + 34, y, font, hrText,
-                    Graphics.TEXT_JUSTIFY_LEFT |
+        dc.drawText(296, y, font, hrText,
+                    Graphics.TEXT_JUSTIFY_CENTER |
                     Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

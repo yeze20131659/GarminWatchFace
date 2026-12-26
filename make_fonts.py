@@ -3,6 +3,12 @@
 fonts/Comfortaa.ttf (Comfortaa Bold, OFL) for the glyphs the face
 uses. BMFont text format, matching the SDK Analog sample.
 
+Atlas PNGs are RGBA with glyph coverage in ALL four channels
+(R=G=B=A=coverage), rendered at 2x and downscaled. Per SDK docs
+the font converter defaults to 1-bit fonts; fonts.xml must set
+antialias="true" or edges are jagged on device (v15 bug). Coverage
+only in alpha is also ignored by monkeyc (reads colour channels).
+
 Metrics are normalized so lineHeight == digit (cap) height and
 base == lineHeight: TEXT_JUSTIFY_VCENTER then centers the digits
 themselves, matching the v8 preview coordinates.
@@ -20,19 +26,24 @@ TTF = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 PAD = 2
 
 
-def render_glyph(font, ch):
+SS = 2  # supersampling factor
+
+
+def render_glyph(font, font_ss, ch):
     """Return (ink_image, xoffset, yoffset, xadvance) with yoffset
-    measured from the digit top."""
+    measured from the digit top. Ink rendered at SSx, downscaled."""
     probe = ImageDraw.Draw(Image.new("L", (8, 8)))
     digit_top = probe.textbbox((0, 0), "8", font=font, anchor="ls")[1]
     box = probe.textbbox((0, 0), ch, font=font, anchor="ls")
     w = max(1, box[2] - box[0])
     h = max(1, box[3] - box[1])
-    img = Image.new("L", (w + 2 * PAD, h + 2 * PAD), 0)
+    box_ss = probe.textbbox((0, 0), ch, font=font_ss, anchor="ls")
+    img = Image.new("L", ((w + 2 * PAD) * SS, (h + 2 * PAD) * SS), 0)
     d = ImageDraw.Draw(img)
-    d.text((PAD - box[0], PAD - box[1]), ch, font=font, fill=255,
-           anchor="ls")
-    ink = img.crop((PAD, PAD, PAD + w, PAD + h))
+    d.text(((PAD - box[0]) * SS, (PAD - box[1]) * SS), ch,
+           font=font_ss, fill=255, anchor="ls")
+    ink = img.crop((PAD * SS, PAD * SS, (PAD + w) * SS, (PAD + h) * SS))
+    ink = ink.resize((w, h), Image.LANCZOS)
     return ink, box[0], box[1] - digit_top, round(font.getlength(ch))
 
 
@@ -41,7 +52,9 @@ def make_font(size, name):
     font.set_variation_by_axes([700])  # Comfortaa Bold
     probe = ImageDraw.Draw(Image.new("L", (8, 8)))
     line_height = -probe.textbbox((0, 0), "8", font=font, anchor="ls")[1]
-    glyphs = [(ch, render_glyph(font, ch)) for ch in CHARS]
+    font_ss = ImageFont.truetype(TTF, size * SS)
+    font_ss.set_variation_by_axes([700])
+    glyphs = [(ch, render_glyph(font, font_ss, ch)) for ch in CHARS]
 
     atlas_w = 512 if size > 60 else 256
     x = y = PAD
@@ -57,9 +70,10 @@ def make_font(size, name):
         row_h = max(row_h, ink.height)
     atlas_h = y + row_h + PAD
 
-    atlas = Image.new("L", (atlas_w, atlas_h), 0)
+    atlas = Image.new("RGBA", (atlas_w, atlas_h), (0, 0, 0, 0))
     for ch, ink, xo, yo, adv, gx, gy in placed:
-        atlas.paste(ink, (gx, gy))
+        rgba = Image.merge("RGBA", (ink, ink, ink, ink))
+        atlas.paste(rgba, (gx, gy))
     atlas.save(os.path.join(OUT, name + ".png"))
 
     lines = [
