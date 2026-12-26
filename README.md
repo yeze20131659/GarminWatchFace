@@ -1,8 +1,20 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v14)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v15)
 
-Custom Connect IQ watch face matching `preview-minimalring-v14.png`
-(render scripts: `render_preview_v14.py` + `render_vivid_preview.py`,
-454x454 layout coordinates). v14: flat vivid iOS-rounded icons
+Custom Connect IQ watch face matching `preview-minimalring-v15.png`
+(render script: `render_preview_v15.py`, 454x454 layout coordinates).
+v15: rounded Comfortaa Bold font everywhere (tabular-cell time so the
+colon and the whole HH:MM group are both dead center, colon ink
+shifted up 17px to straddle the digit center), white date, compact
+lower rows (steps/HR y=232, small rings y=312), outer tick right of
+the battery removed, and gold annular-sector extensions that are one
+piece with the outer ring (outer arc = ring outer edge r=222, inner
+arc concentric, radial sides; sampled fillPolygon): top sector
+(20 deg, inner r=202) engraved with a black battery outline and the
+battery number inside (no % sign), bottom sector (38 deg, inner
+r=194) engraved with FENIX PRO arc lettering (pre-rendered transparent
+PNG via `make_logo.py`, since Monkey C cannot rotate text). Sectors
+follow the Customize ring color (top also follows low-battery red);
+engraved glyphs stay black. v14: flat vivid iOS-rounded icons
 (light-green two-shoe-print steps, red heart, white bust + yellow bolt
 for Body Battery, vivid weather set with wide flat clouds and capsule
 rain/fog/sun-ray lines, big snowflake for snow), thicker gold rings
@@ -17,9 +29,10 @@ gold start dots on the small rings, flat vivid icons,
 breathing colon,
 dim gold ring in AOD:
 
-- Outer ring (r=219): watch battery. Battery icon + % embedded at
-  12 o'clock interrupting the ring; gold arc runs clockwise from the
-  right of the label, length = battery % of the remaining arc.
+- Outer ring (r=219): watch battery. Gold sector extension at
+  12 o'clock with black battery outline + number inside; gold arc
+  runs clockwise from the sector's right end, length = battery % of
+  the remaining 340 deg. Matching sector at 6 o'clock: FENIX PRO.
 - Date `MM/DD（曜）` with hardcoded Japanese weekday kanji
   (日月火水木金土). Digits/slash in the custom font, kanji in the
   system font.
@@ -35,9 +48,11 @@ dim gold ring in AOD:
 - Bottom-right gold ring: Body Battery inside (100 = complete gold
   circle), bust + bolt icon below.
 
-Font: Chakra Petch Bold (OFL, `fonts/ChakraPetch.ttf`) embedded as
-Connect IQ bitmap fonts for digits/symbols at sizes 128/36/34/30/26.
-Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`).
+Font: Comfortaa Bold (OFL, `fonts/Comfortaa.ttf`, variable font
+instanced at weight 700 in the generator) embedded as Connect IQ
+bitmap fonts for digits/symbols at sizes 128/36/34/30/16.
+Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`)
+and `python3 make_logo.py` (arc lettering PNG).
 
 ## Install (Windows)
 1. Download `MinimalRing.prg`.

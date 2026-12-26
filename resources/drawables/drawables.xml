@@ -1,3 +1,4 @@
 <resources>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
+    <bitmap id="LogoFenixPro" filename="logo_fenix_pro.png"/>
 </resources>

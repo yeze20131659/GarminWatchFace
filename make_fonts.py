@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate Connect IQ bitmap fonts (.fnt + .png atlas) from
-fonts/ChakraPetch.ttf (Chakra Petch Bold, OFL) for the glyphs the face
+fonts/Comfortaa.ttf (Comfortaa Bold, OFL) for the glyphs the face
 uses. BMFont text format, matching the SDK Analog sample.
 
 Metrics are normalized so lineHeight == digit (cap) height and
@@ -11,12 +11,12 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 
 CHARS = "0123456789:%k.-/"
-SIZES = {128: "Chakra128", 36: "Chakra36",
-         34: "Chakra34", 30: "Chakra30", 26: "Chakra26"}
+SIZES = {128: "Comfort128", 36: "Comfort36",
+         34: "Comfort34", 30: "Comfort30", 16: "Comfort16"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "resources", "fonts")
 TTF = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "fonts", "ChakraPetch.ttf")
+                   "fonts", "Comfortaa.ttf")
 PAD = 2
 
 
@@ -38,6 +38,7 @@ def render_glyph(font, ch):
 
 def make_font(size, name):
     font = ImageFont.truetype(TTF, size)
+    font.set_variation_by_axes([700])  # Comfortaa Bold
     probe = ImageDraw.Draw(Image.new("L", (8, 8)))
     line_height = -probe.textbbox((0, 0), "8", font=font, anchor="ls")[1]
     glyphs = [(ch, render_glyph(font, ch)) for ch in CHARS]
@@ -62,7 +63,7 @@ def make_font(size, name):
     atlas.save(os.path.join(OUT, name + ".png"))
 
     lines = [
-        f'info face="Chakra Petch" size={size} bold=1 italic=0 charset="" '
+        f'info face="Comfortaa" size={size} bold=1 italic=0 charset="" '
         f'unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 '
         f'spacing=1,1 outline=0',
         f'common lineHeight={line_height} base={line_height} '

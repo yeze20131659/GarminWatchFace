@@ -10,7 +10,7 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v14: pure-black minimalist face for Fenix 9 Pro 47mm (454x454).
+// MinimalRing v15: pure-black minimalist face for Fenix 9 Pro 47mm (454x454).
 // Gold (#D4AF37) is used only for rings, over a dark grey track. Texture:
 // metallic gradient arcs (deep gold -> gold -> fade into track at the tip),
 // capsule gauge ticks, inner hairline, gold start dots, flat vivid
@@ -20,7 +20,12 @@ import Toybox.Weather;
 //  - bottom-right ring = Body Battery, bust + bolt icon below
 // Date MM/DD（曜）, huge HH:MM truly centered (no seconds; colon breathes),
 // steps (k format) / heart rate.
-// Layout coordinates follow render_preview_v14.py (454x454 space).
+// Layout coordinates follow render_preview_v15.py (454x454 space).
+// v15: Comfortaa Bold rounded font, white date, tabular-cell time
+// (colon dead center), compact lower rows, and gold annular-sector
+// extensions top (battery) and bottom (FENIX PRO arc lettering) that
+// are one piece with the outer ring: outer arc = ring outer edge
+// (r=222), inner arc concentric, radial sides (user sketch).
 class MinimalRingView extends WatchUi.WatchFace {
 
     const GOLD = 0xD4AF37;
@@ -45,12 +50,13 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _bodyBattery as Number or Null = null;
     hidden var _heartRate as Number or Null = null;
 
-    // Custom Chakra Petch bitmap fonts (see make_fonts.py).
+    // Custom Comfortaa Bold bitmap fonts (see make_fonts.py).
     hidden var _fontTime as Graphics.FontType or Null = null;
     hidden var _fontData as Graphics.FontType or Null = null;
     hidden var _fontRing as Graphics.FontType or Null = null;
     hidden var _fontDate as Graphics.FontType or Null = null;
     hidden var _fontBatt as Graphics.FontType or Null = null;
+    hidden var _logo as WatchUi.BitmapResource or Null = null;
 
     // Colon clip region for the breathing-colon partial update.
     hidden var _colonX as Number = 0;
@@ -78,25 +84,29 @@ class MinimalRingView extends WatchUi.WatchFace {
         // Each font loads independently; a failure leaves null and the
         // draw code falls back to system fonts instead of crashing.
         try {
-            _fontTime = WatchUi.loadResource($.Rez.Fonts.Chakra128)
+            _fontTime = WatchUi.loadResource($.Rez.Fonts.Comfort128)
                 as FontResource;
         } catch (e) { _fontTime = null; }
         try {
-            _fontData = WatchUi.loadResource($.Rez.Fonts.Chakra36)
+            _fontData = WatchUi.loadResource($.Rez.Fonts.Comfort36)
                 as FontResource;
         } catch (e) { _fontData = null; }
         try {
-            _fontRing = WatchUi.loadResource($.Rez.Fonts.Chakra34)
+            _fontRing = WatchUi.loadResource($.Rez.Fonts.Comfort34)
                 as FontResource;
         } catch (e) { _fontRing = null; }
         try {
-            _fontDate = WatchUi.loadResource($.Rez.Fonts.Chakra30)
+            _fontDate = WatchUi.loadResource($.Rez.Fonts.Comfort30)
                 as FontResource;
         } catch (e) { _fontDate = null; }
         try {
-            _fontBatt = WatchUi.loadResource($.Rez.Fonts.Chakra26)
+            _fontBatt = WatchUi.loadResource($.Rez.Fonts.Comfort16)
                 as FontResource;
         } catch (e) { _fontBatt = null; }
+        try {
+            _logo = WatchUi.loadResource($.Rez.Drawables.LogoFenixPro)
+                as BitmapResource;
+        } catch (e) { _logo = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -206,7 +216,10 @@ class MinimalRingView extends WatchUi.WatchFace {
         var sec = System.getClockTime().sec;
         dc.setColor((sec % 2 == 0) ? Settings.dataColor() : 0x4A4A4A,
                     Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_colonX + 2, 158,
+        // Comfortaa colon ink sits ~17px below the digit ink center
+        // at 128pt (measured in make_fonts metrics); shift up so the
+        // colon dots straddle the digit center.
+        dc.drawText(_colonX + 2, 141,
                     fontOr(_fontTime, Graphics.FONT_NUMBER_HOT), ":",
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
@@ -257,6 +270,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawTime(dc, w, clock, dataColor);
         drawStepsHeart(dc, dataColor);
         drawBottomRings(dc, dataColor);
+        drawLogoSector(dc);
     }
 
     // ---- rings ------------------------------------------------------------
@@ -359,7 +373,38 @@ class MinimalRingView extends WatchUi.WatchFace {
         return Settings.ringColor();
     }
 
-    // Outer battery ring r=219, label embedded at 12 o'clock (~30 deg gap).
+    // Annular sector extension of the outer ring (v15, user sketch):
+    // one circle with an inward extension -- outer arc is the ring's
+    // outer edge (r=222), inner arc concentric, radial sides. Sampled
+    // polygon (every 2 deg), NOT a thick drawArc (whose end caps would
+    // stick out past the ring). Angles are Garmin convention
+    // (0 = 3 o'clock, 90 = 12 o'clock); preview PIL angles convert as
+    // garmin = 360 - pil. Top sector PIL 260..280 = Garmin 80..100;
+    // bottom PIL 71..109 = Garmin 251..289.
+    hidden function drawSector(dc as Graphics.Dc, cx as Number,
+                               cy as Number, rOuter as Number,
+                               rInner as Number, deg0 as Number,
+                               deg1 as Number,
+                               color as Number) as Void {
+        var pts = [];
+        var steps = (deg1 - deg0) / 2;
+        for (var i = 0; i <= steps; i++) {
+            var a = (deg0 + i * 2) * 3.14159 / 180.0;
+            pts.add([cx + (rOuter * Math.cos(a)).toNumber(),
+                     cy - (rOuter * Math.sin(a)).toNumber()]);
+        }
+        for (var i = steps; i >= 0; i--) {
+            var a = (deg0 + i * 2) * 3.14159 / 180.0;
+            pts.add([cx + (rInner * Math.cos(a)).toNumber(),
+                     cy - (rInner * Math.sin(a)).toNumber()]);
+        }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon(pts);
+    }
+
+    // Outer battery ring r=219; top sector (20 deg) holds the battery.
+    // Gold arc starts at the sector's right end (Garmin 80 deg) and
+    // runs clockwise, length = battery % of the remaining 340 deg.
     hidden function drawOuterRing(dc as Graphics.Dc, w as Number,
                                   h as Number, battery as Float) as Void {
         var cx = w / 2;
@@ -367,50 +412,56 @@ class MinimalRingView extends WatchUi.WatchFace {
         var frac = battery / 100.0;
         if (frac < 0.0) { frac = 0.0; }
         if (frac > 1.0) { frac = 1.0; }
-        drawRingArc(dc, cx, cy, 219, 6, 75, 330.0, frac,
-                    ringColor(battery));
+        var color = ringColor(battery);
+        drawRingArc(dc, cx, cy, 219, 6, 80, 340.0, frac, color);
 
-        // Inner hairline r=206, broken at the top battery label
-        // (gap 72..108 deg), plus a gauge tick every 10% of the
-        // available arc on the ring's inner side.
+        // Inner hairline r=206, gap at the top sector, plus capsule
+        // gauge ticks. The tick right of the battery (k=0 in v14) is
+        // removed: it had no counterpart on the left (user feedback).
         dc.setColor(0x222222, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
-        dc.drawArc(cx, cy, 206, Graphics.ARC_CLOCKWISE, 72, -252);
-        // Outer ticks thicker/longer than the small-ring ticks (width 3,
-        // r209..216) so they carry the same visual weight at r=219;
-        // same grey as the small ticks. Inner end stays clear of the
-        // r=206 hairline, outer end meets the ring's inner edge.
-        for (var k = 0; k < 10; k++) {
-            drawTick(dc, cx, cy, 207, 214, 75.0 - k * 33.0, TICK_GREY, 5);
+        dc.drawArc(cx, cy, 206, Graphics.ARC_CLOCKWISE, 160, -160);
+        for (var k = 1; k < 10; k++) {
+            drawTick(dc, cx, cy, 207, 214, 73.0 - k * 32.6,
+                     TICK_GREY, 5);
         }
 
-        // Battery icon + % sitting in the gap, white on a black cutout.
-        var text = battery.toNumber().toString() + "%";
-        var font = fontOr(_fontBatt, Graphics.FONT_TINY);
+        // Top gold sector (inner r=202) with black battery outline
+        // engraved: number inside, no % sign. Sector follows the ring
+        // color (including low-battery red); glyphs stay black.
+        drawSector(dc, cx, cy, 222, 202, 80, 100, color);
+        var text = battery.toNumber().toString();
+        var font = fontOr(_fontBatt, Graphics.FONT_XTINY);
         var tw = dc.getTextWidthInPixels(text, font);
-        var total = 30 + 8 + tw;
-        var x = cx - total / 2;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRectangle(x - 8, 2, total + 16, 36);
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        var bw = 52;
+        if (tw + 16 > bw) { bw = tw + 16; }
+        var bx = cx - bw / 2 - 3;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        dc.drawRoundedRectangle(x, 11, 26, 18, 3);
-        dc.fillRectangle(x + 28, 16, 3, 8);
-        var fillW = (20.0 * frac).toNumber();
-        if (fillW > 0) {
-            dc.fillRectangle(x + 3, 14, fillW, 12);
-        }
+        dc.drawRoundedRectangle(bx, 7, bw, 17, 4);
+        dc.fillRectangle(bx + bw + 2, 11, 3, 8);
         dc.setPenWidth(1);
-        dc.drawText(x + 38, 20, font, text,
-                    Graphics.TEXT_JUSTIFY_LEFT |
+        dc.drawText(bx + bw / 2, 16, font, text,
+                    Graphics.TEXT_JUSTIFY_CENTER |
                     Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Bottom gold sector (inner r=194) with FENIX PRO arc lettering
+    // (pre-rendered transparent PNG, see make_logo.py). Drawn last so
+    // it covers the bottom gauge tick, as in the preview.
+    hidden function drawLogoSector(dc as Graphics.Dc) as Void {
+        drawSector(dc, 227, 227, 222, 194, 251, 289,
+                   Settings.ringColor());
+        if (_logo != null) {
+            dc.drawBitmap(140, 400, _logo);
+        }
     }
 
     // Bottom rings: precipitation (left) and Body Battery (right).
     hidden function drawBottomRings(dc as Graphics.Dc,
                                     dataColor as Number) as Void {
         var color = Settings.ringColor();
-        var ringY = 328;
+        var ringY = 312;
         var rainCx = 158;
         var bbCx = 296;
 
@@ -430,7 +481,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawRingArc(dc, rainCx, ringY, 44, 5, 90, 360.0, rainFrac, color);
         drawRingText(dc, rainCx, ringY, rainText, dataColor);
         drawSmallRingTexture(dc, rainCx, ringY, color);
-        drawConditionIcon(dc, rainCx, 402, cond);
+        drawConditionIcon(dc, rainCx, 376, cond);
 
         var bbFrac = 0.0;
         var bbText = "--";
@@ -444,7 +495,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawRingArc(dc, bbCx, ringY, 44, 5, 90, 360.0, bbFrac, color);
         drawRingText(dc, bbCx, ringY, bbText, dataColor);
         drawSmallRingTexture(dc, bbCx, ringY, color);
-        drawBodyBatteryIcon(dc, bbCx, 402);
+        drawBodyBatteryIcon(dc, bbCx, 384);
     }
 
     // Quarter ticks (0/25/50/75) inside a small ring + gold start dot
@@ -488,7 +539,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     }
 
     // System font for the weekday kanji, sized to the date digits.
-    // Chakra30 digit ink is 21px (lineHeight == digit height by
+    // Comfort30 digit ink is 24px (lineHeight == digit height by
     // construction in make_fonts.py); FONT_SMALL kanji rendered far
     // larger than the digits on device. CJK glyphs fill most of the
     // em, so ink height is roughly 0.75 * getFontHeight(). Pick the
@@ -521,23 +572,23 @@ class MinimalRingView extends WatchUi.WatchFace {
             ? parts[0] as Lang.String : "--/--";
         var dow = (parts[1] instanceof Lang.String)
             ? parts[1] as Lang.String : "";
-        dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
         if (_fontDate != null) {
-            // Digits/slash in Chakra Petch, kanji in a system font
-            // matched to the digit height; both center-aligned on y=70
+            // Digits/slash in Comfortaa, kanji in a system font
+            // matched to the digit height; both center-aligned on y=72
             // and the combined width centered as one unit.
             var kFont = kanjiFont(dc, dc.getFontHeight(_fontDate));
             var mdW = dc.getTextWidthInPixels(md, _fontDate);
             var dowW = dc.getTextWidthInPixels(dow, kFont);
             var x = (w - mdW - dowW) / 2;
-            dc.drawText(x, 70, _fontDate, md,
+            dc.drawText(x, 72, _fontDate, md,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(x + mdW, 70, kFont, dow,
+            dc.drawText(x + mdW, 72, kFont, dow,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
-            dc.drawText(w / 2, 70, Graphics.FONT_TINY, md + dow,
+            dc.drawText(w / 2, 72, Graphics.FONT_TINY, md + dow,
                         Graphics.TEXT_JUSTIFY_CENTER |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         }
@@ -559,26 +610,37 @@ class MinimalRingView extends WatchUi.WatchFace {
                              color as Number) as Void {
         var font = fontOr(_fontTime, Graphics.FONT_NUMBER_HOT);
         var text = timeString(clock);
-        var hh = text.substring(0, 2);
-        var mm = text.substring(3, 5);
-        var hhW = dc.getTextWidthInPixels(hh, font);
+        // Comfortaa digits are proportional, so each digit sits in a
+        // tabular cell (width = widest digit) centered on its cell:
+        // the colon stays dead center AND the whole group is centered
+        // (preview render_preview_v15.py). Cell centers are at
+        // -1.5/-0.5/+0.5/+1.5 cells from the colon center, offset by
+        // half the colon width.
+        var cell = 0;
+        for (var i = 0; i < 10; i++) {
+            var dw = dc.getTextWidthInPixels(i.toString(), font);
+            if (dw > cell) { cell = dw; }
+        }
         var colonW = dc.getTextWidthInPixels(":", font);
-        var mmW = dc.getTextWidthInPixels(mm, font);
-        var tw = hhW + colonW + mmW;
-        var x = (w - tw) / 2;
+        var pos = [-3, -1, 1, 3]; // half-cell units
+        var idx = [0, 1, 3, 4];
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 158, font, hh,
-                    Graphics.TEXT_JUSTIFY_LEFT |
-                    Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(x + hhW + colonW, 158, font, mm,
-                    Graphics.TEXT_JUSTIFY_LEFT |
-                    Graphics.TEXT_JUSTIFY_VCENTER);
-        // Colon drawn separately so it can breathe in partial updates.
+        for (var i = 0; i < 4; i++) {
+            var cx = w / 2 + pos[i] * cell / 2 +
+                     ((pos[i] > 0) ? colonW / 2 : -colonW / 2);
+            dc.drawText(cx, 158, font,
+                        text.substring(idx[i], idx[i] + 1),
+                        Graphics.TEXT_JUSTIFY_CENTER |
+                        Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        // Colon drawn separately so it can breathe in partial updates;
+        // clip fixed at screen center (colon ink shifted up in
+        // drawColon, clip covers both positions).
         var fontH = dc.getFontHeight(font);
-        _colonX = x + hhW - 2;
-        _colonY = 158 - fontH / 2;
+        _colonX = w / 2 - colonW / 2 - 2;
+        _colonY = 158 - fontH / 2 - 17;
         _colonW = colonW + 4;
-        _colonH = fontH;
+        _colonH = fontH + 17;
         drawColon(dc);
     }
 
@@ -587,7 +649,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawStepsHeart(dc as Graphics.Dc,
                                    dataColor as Number) as Void {
         var font = fontOr(_fontData, Graphics.FONT_MEDIUM);
-        var y = 246;
+        var y = 232;
 
         var steps = "--";
         try {
@@ -920,8 +982,8 @@ class MinimalRingView extends WatchUi.WatchFace {
             : lerpColor(ringColor(battery), 0x000000, 0.67);
         dc.setColor(dimColor, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(3);
-        dc.drawArc(w / 2, h / 2, 219, Graphics.ARC_CLOCKWISE, 75,
-                   75 - (330.0 * frac).toNumber());
+        dc.drawArc(w / 2, h / 2, 219, Graphics.ARC_CLOCKWISE, 80,
+                   80 - (340.0 * frac).toNumber());
         dc.setPenWidth(1);
         var shiftX = (clock.min % 5) - 2;
         var shiftY = ((clock.min / 5) % 5) - 2;
