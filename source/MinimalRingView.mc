@@ -10,26 +10,22 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v15: pure-black minimalist face for Fenix 9 Pro 47mm (454x454).
-// Gold (#D4AF37) is used only for rings, over a dark grey track. Texture:
-// metallic gradient arcs (deep gold -> gold -> fade into track at the tip),
-// capsule gauge ticks, inner hairline, gold start dots, flat vivid
-// iOS-rounded icons, breathing colon, dim gold ring in AOD.
-//  - outer ring = watch battery, icon + % embedded at 12 o'clock
-//  - bottom-left ring = precipitation probability, weather icon below
-//  - bottom-right ring = Body Battery, blue arms-up figure below
-// Date MM/DD（曜）, huge HH:MM truly centered (no seconds; colon breathes),
-// steps (k format) / heart rate.
-// Layout coordinates follow render_preview_v15.py (454x454 space).
-// v15: Comfortaa Bold rounded font, white date, tabular-cell time
-// (colon dead center), compact lower rows, and gold annular-sector
-// extensions top (battery) and bottom (FENIX PRO arc lettering) that
-// are one piece with the outer ring: outer arc = ring outer edge
-// (r=222), inner arc concentric, radial sides (user sketch).
+// MinimalRing v17: pure-black minimalist face for Fenix 9 Pro 47mm
+// (454x454). Layout follows render_v17c.py (moon) / render_v17b.py.
+// v17: bottom small rings removed; two icon+number data rows
+// (steps/HR y=245, precipitation/Body Battery y=325, numbers tinted
+// to their icon colour, each row dynamically centered). Time is a
+// strong-contrast gold gradient, bright left -> dark right (Plan B);
+// the outer battery ring uses the same gradient family (deep bronze
+// clockwise to bright gold, tip fading into black). No grey track,
+// no gauge ticks, no hairline. Gold annular-sector extensions top
+// (battery number + bolt engraved) and bottom (FENIX PRO arc
+// lettering) are one piece with the ring. Gold moon phase above the
+// logo. Comfortaa Bold, white date, tabular-cell time (colon dead
+// center, breathing), flat vivid iOS-rounded weather icons.
 class MinimalRingView extends WatchUi.WatchFace {
 
     const GOLD = 0xD4AF37;
-    const TRACK = 0x3A3A3A;
     const GREY = 0xBEBEBE;
     const WHITE = 0xFFFFFF;
     // v14 flat vivid icon colors (preview-vivid-icons.png).
@@ -42,7 +38,10 @@ class MinimalRingView extends WatchUi.WatchFace {
     const STORM_GREY = 0xAFBCCD;  // (175,188,205)
     const SNOW_BLUE = 0xDCF0FF;   // (220,240,255)
     const FOG_GREY = 0xB4C8DC;    // (180,200,220)
-    const TICK_GREY = 0x8C8C8C;   // (140,140,140)
+    const RAIN_TINT = 0x96C8FF;   // (150,200,255) precipitation number
+    const BB_BLUE = 0x5AAAFF;     // (90,170,255) Body Battery
+    const MOON_LIT = 0xFFD664;    // (255,214,100)
+    const MOON_DARK = 0x463719;   // (70,55,25)
 
     hidden var _sleep as Boolean = false;
     hidden var _bbId as Complications.Id or Null = null;
@@ -53,7 +52,6 @@ class MinimalRingView extends WatchUi.WatchFace {
     // Custom Comfortaa Bold bitmap fonts (see make_fonts.py).
     hidden var _fontTime as Graphics.FontType or Null = null;
     hidden var _fontData as Graphics.FontType or Null = null;
-    hidden var _fontRing as Graphics.FontType or Null = null;
     hidden var _fontDate as Graphics.FontType or Null = null;
     hidden var _fontBatt as Graphics.FontType or Null = null;
     hidden var _logo as Graphics.FontType or Null = null;
@@ -88,13 +86,9 @@ class MinimalRingView extends WatchUi.WatchFace {
                 as FontResource;
         } catch (e) { _fontTime = null; }
         try {
-            _fontData = WatchUi.loadResource($.Rez.Fonts.Comfort36)
+            _fontData = WatchUi.loadResource($.Rez.Fonts.Comfort40)
                 as FontResource;
         } catch (e) { _fontData = null; }
-        try {
-            _fontRing = WatchUi.loadResource($.Rez.Fonts.Comfort34)
-                as FontResource;
-        } catch (e) { _fontRing = null; }
         try {
             _fontDate = WatchUi.loadResource($.Rez.Fonts.Comfort30)
                 as FontResource;
@@ -210,11 +204,11 @@ class MinimalRingView extends WatchUi.WatchFace {
         }
     }
 
-    // Colon brightness alternates each second: data color on even
-    // seconds, dark grey on odd. Steady in AOD (drawn with the time).
+    // Colon brightness alternates each second: mid gold (gradient
+    // centre) on even seconds, dark bronze on odd.
     hidden function drawColon(dc as Graphics.Dc) as Void {
         var sec = System.getClockTime().sec;
-        dc.setColor((sec % 2 == 0) ? Settings.dataColor() : 0x4A4A4A,
+        dc.setColor((sec % 2 == 0) ? GOLD : 0x6E4E12,
                     Graphics.COLOR_TRANSPARENT);
         // Comfortaa colon ink sits ~17px below the digit ink center
         // at 128pt (measured in make_fonts metrics); shift up so the
@@ -262,14 +256,13 @@ class MinimalRingView extends WatchUi.WatchFace {
             return;
         }
 
-        var dataColor = Settings.dataColor();
         var battery = System.getSystemStats().battery; // Float 0..100
 
         drawOuterRing(dc, w, h, battery);
         drawDate(dc, w);
-        drawTime(dc, w, clock, dataColor);
-        drawStepsHeart(dc, dataColor);
-        drawBottomRings(dc, dataColor);
+        drawTime(dc, w, clock);
+        drawDataRows(dc);
+        drawMoon(dc);
         drawLogoSector(dc);
     }
 
@@ -286,18 +279,26 @@ class MinimalRingView extends WatchUi.WatchFace {
         return (r.toNumber() << 16) | (g.toNumber() << 8) | b.toNumber();
     }
 
-    // Deep variant of the ring color for the gradient start. Gold uses the
-    // preview's exact deep gold; other Customize colors scale down.
+    // Strong-contrast gradient endpoints derived from the ring colour.
+    // Gold uses the preview's exact deep bronze / bright gold; other
+    // Customize colours (incl. low-battery red) scale down / up.
     hidden function deepColor(color as Number) as Number {
         if (color == GOLD) {
-            return 0x8C6A1F; // (140,106,31)
+            return 0x6E4E12; // (110,78,18)
         }
-        return lerpColor(color, 0x000000, 0.38);
+        return lerpColor(color, 0x000000, 0.55);
     }
 
-    // Metallic gradient arc (frac 0..1 of the given sweep) over a grey
-    // track: deep color at the start brightening to the ring color, then
-    // the last ~28 degrees fade into the track grey at the moving tip.
+    hidden function brightColor(color as Number) as Number {
+        if (color == GOLD) {
+            return 0xFFD664; // (255,214,100)
+        }
+        return lerpColor(color, 0xFFFFFF, 0.45);
+    }
+
+    // Strong-contrast gradient arc (frac 0..1 of the given sweep), no
+    // track underneath: deep colour at the start brightening to the
+    // bright colour, last ~28 degrees fading into black at the tip.
     // Angles: 0 deg = 3 o'clock, 90 deg = 12 o'clock, clockwise sweep.
     // Segmented drawing: <=48 solid + 12 fade segments per ring.
     hidden function drawRingArc(dc as Graphics.Dc, cx as Number,
@@ -306,18 +307,12 @@ class MinimalRingView extends WatchUi.WatchFace {
                                 sweepDeg as Float, frac as Float,
                                 color as Number) as Void {
         dc.setPenWidth(penWidth);
-        dc.setColor(TRACK, Graphics.COLOR_TRANSPARENT);
-        if (sweepDeg >= 359.0) {
-            dc.drawCircle(cx, cy, r);
-        } else {
-            dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, startDeg,
-                       startDeg - sweepDeg.toNumber());
-        }
         var totalDeg = sweepDeg * frac;
         if (totalDeg > 0.5) {
             var fadeDeg = (totalDeg < 28.0) ? totalDeg : 28.0;
             var solidDeg = totalDeg - fadeDeg;
             var deep = deepColor(color);
+            var bright = brightColor(color);
             if (solidDeg > 0.5) {
                 var steps = (solidDeg / 7.0).toNumber();
                 if (steps < 4) { steps = 4; }
@@ -325,7 +320,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                 for (var i = 0; i < steps; i++) {
                     var a0 = startDeg - solidDeg * i / steps;
                     var a1 = startDeg - solidDeg * (i + 1) / steps - 0.7;
-                    dc.setColor(lerpColor(deep, color,
+                    dc.setColor(lerpColor(deep, bright,
                                           i.toFloat() / steps),
                                 Graphics.COLOR_TRANSPARENT);
                     dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE,
@@ -337,32 +332,13 @@ class MinimalRingView extends WatchUi.WatchFace {
             for (var i = 0; i < fadeSteps; i++) {
                 var a0 = fadeStart - fadeDeg * i / fadeSteps;
                 var a1 = fadeStart - fadeDeg * (i + 1) / fadeSteps - 0.7;
-                dc.setColor(lerpColor(color, TRACK,
+                dc.setColor(lerpColor(bright, 0x000000,
                                       i.toFloat() / fadeSteps),
                             Graphics.COLOR_TRANSPARENT);
                 dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE,
                            a0.toNumber(), a1.toNumber());
             }
         }
-        dc.setPenWidth(1);
-    }
-
-    // Small gauge tick between two radii at a Garmin-convention angle.
-    hidden function drawTick(dc as Graphics.Dc, cx as Number,
-                             cy as Number, r0 as Number, r1 as Number,
-                             deg as Float, color as Number,
-                             penWidth as Number) as Void {
-        var a = deg * 3.14159 / 180.0;
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(penWidth);
-        var x0 = cx + (r0 * Math.cos(a)).toNumber();
-        var y0 = cy - (r0 * Math.sin(a)).toNumber();
-        var x1 = cx + (r1 * Math.cos(a)).toNumber();
-        var y1 = cy - (r1 * Math.sin(a)).toNumber();
-        dc.drawLine(x0, y0, x1, y1);
-        // Round caps: tick reads as a capsule rounded rectangle.
-        dc.fillCircle(x0, y0, penWidth / 2);
-        dc.fillCircle(x1, y1, penWidth / 2);
         dc.setPenWidth(1);
     }
 
@@ -415,17 +391,6 @@ class MinimalRingView extends WatchUi.WatchFace {
         var color = ringColor(battery);
         drawRingArc(dc, cx, cy, 219, 6, 80, 340.0, frac, color);
 
-        // Inner hairline r=206, gap at the top sector, plus capsule
-        // gauge ticks. The tick right of the battery (k=0 in v14) is
-        // removed: it had no counterpart on the left (user feedback).
-        dc.setColor(0x222222, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(1);
-        dc.drawArc(cx, cy, 206, Graphics.ARC_CLOCKWISE, 160, -160);
-        for (var k = 1; k < 10; k++) {
-            drawTick(dc, cx, cy, 207, 214, 73.0 - k * 32.6,
-                     TICK_GREY, 5);
-        }
-
         // Top gold sector (inner r=194) with number + small bolt
         // engraved directly (no battery box, v15 tweak A). Sector
         // follows the ring color (including low-battery red); glyphs
@@ -463,70 +428,6 @@ class MinimalRingView extends WatchUi.WatchFace {
             dc.drawText(140, 400, _logo, "P",
                         Graphics.TEXT_JUSTIFY_LEFT);
         }
-    }
-
-    // Bottom rings: precipitation (left) and Body Battery (right).
-    hidden function drawBottomRings(dc as Graphics.Dc,
-                                    dataColor as Number) as Void {
-        var color = Settings.ringColor();
-        var ringY = 312;
-        var rainCx = 158;
-        var bbCx = 296;
-
-        var weather = readWeather();
-        var rain = numOrNull(weather[0]);
-        var condN = numOrNull(weather[1]);
-        var cond = (condN != null) ? condN : -1;
-        var rainFrac = 0.0;
-        var rainText = "--%";
-        if (rain != null) {
-            var clamped = rain;
-            if (clamped < 0) { clamped = 0; }
-            if (clamped > 100) { clamped = 100; }
-            rainFrac = clamped / 100.0;
-            rainText = clamped.toString() + "%";
-        }
-        drawRingArc(dc, rainCx, ringY, 44, 5, 90, 360.0, rainFrac, color);
-        drawRingText(dc, rainCx, ringY, rainText, dataColor);
-        drawSmallRingTexture(dc, rainCx, ringY, color);
-        drawConditionIcon(dc, rainCx, 376, cond);
-
-        var bbFrac = 0.0;
-        var bbText = "--";
-        if (_bodyBattery != null) {
-            var bb = _bodyBattery;
-            if (bb < 0) { bb = 0; }
-            if (bb > 100) { bb = 100; }
-            bbFrac = bb / 100.0;
-            bbText = bb.toString();
-        }
-        drawRingArc(dc, bbCx, ringY, 44, 5, 90, 360.0, bbFrac, color);
-        drawRingText(dc, bbCx, ringY, bbText, dataColor);
-        drawSmallRingTexture(dc, bbCx, ringY, color);
-        drawBodyBatteryIcon(dc, bbCx, 384);
-    }
-
-    // Quarter ticks (0/25/50/75) inside a small ring + gold start dot
-    // at 12 o'clock on the ring.
-    hidden function drawSmallRingTexture(dc as Graphics.Dc,
-                                         cx as Number, cy as Number,
-                                         color as Number) as Void {
-        var degs = [0.0, -90.0, 180.0];
-        for (var i = 0; i < 3; i++) {
-            drawTick(dc, cx, cy, 36, 40, degs[i], TICK_GREY, 4);
-        }
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy - 44, 4);
-    }
-
-    hidden function drawRingText(dc as Graphics.Dc, cx as Number,
-                                 cy as Number, text as String,
-                                 color as Number) as Void {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy, fontOr(_fontRing, Graphics.FONT_MEDIUM),
-                    text,
-                    Graphics.TEXT_JUSTIFY_CENTER |
-                    Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ---- date / time ------------------------------------------------------
@@ -613,9 +514,20 @@ class MinimalRingView extends WatchUi.WatchFace {
         return hour.format("%02d") + ":" + clock.min.format("%02d");
     }
 
+    // Time gradient (Plan B): bright gold left -> classic gold centre
+    // -> deep bronze right. Monkey C text is single-colour, so each
+    // digit takes the gradient colour at its centre x. Fixed gold:
+    // Customize dataColor no longer affects the time.
+    hidden function timeGradientColor(x as Number) as Number {
+        var t = x / 454.0;
+        if (t < 0.5) {
+            return lerpColor(0xFFD664, GOLD, t * 2.0);
+        }
+        return lerpColor(GOLD, 0x6E4E12, (t - 0.5) * 2.0);
+    }
+
     hidden function drawTime(dc as Graphics.Dc, w as Number,
-                             clock as System.ClockTime,
-                             color as Number) as Void {
+                             clock as System.ClockTime) as Void {
         var font = fontOr(_fontTime, Graphics.FONT_NUMBER_HOT);
         var text = timeString(clock);
         // Comfortaa digits are proportional, so each digit sits in a
@@ -632,10 +544,11 @@ class MinimalRingView extends WatchUi.WatchFace {
         var colonW = dc.getTextWidthInPixels(":", font);
         var pos = [-3, -1, 1, 3]; // half-cell units
         var idx = [0, 1, 3, 4];
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < 4; i++) {
             var cx = w / 2 + pos[i] * cell / 2 +
                      ((pos[i] > 0) ? colonW / 2 : -colonW / 2);
+            dc.setColor(timeGradientColor(cx),
+                        Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, 158, font,
                         text.substring(idx[i], idx[i] + 1),
                         Graphics.TEXT_JUSTIFY_CENTER |
@@ -652,12 +565,15 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawColon(dc);
     }
 
-    // ---- steps / heart rate ----------------------------------------------
+    // ---- data rows (v17: icon + number, no small rings) ---------------
 
-    hidden function drawStepsHeart(dc as Graphics.Dc,
-                                   dataColor as Number) as Void {
+    // One row of two icon+number groups, dynamically centered as a
+    // whole (row width from actual number widths, so digit-count
+    // changes do not shift the row off centre). Icon centres sit
+    // 28px left of their number's left edge (preview geometry);
+    // numbers are tinted to their icon colour.
+    hidden function drawDataRows(dc as Graphics.Dc) as Void {
         var font = fontOr(_fontData, Graphics.FONT_MEDIUM);
-        var y = 232;
 
         var steps = "--";
         try {
@@ -676,22 +592,118 @@ class MinimalRingView extends WatchUi.WatchFace {
         }
         var hrText = (hr != null && hr > 0) ? hr.toString() : "--";
 
-        // The NUMBER is centered on its ring center below (158/296,
-        // same axis as ring + weather/figure icon); the icon sits
-        // left of the number and moves with its width.
+        var weather = readWeather();
+        var rain = numOrNull(weather[0]);
+        var condN = numOrNull(weather[1]);
+        var cond = (condN != null) ? condN : -1;
+        var rainText = "--%";
+        if (rain != null) {
+            var clamped = rain;
+            if (clamped < 0) { clamped = 0; }
+            if (clamped > 100) { clamped = 100; }
+            rainText = clamped.toString() + "%";
+        }
+        var bbText = "--";
+        if (_bodyBattery != null) {
+            var bb = _bodyBattery;
+            if (bb < 0) { bb = 0; }
+            if (bb > 100) { bb = 100; }
+            bbText = bb.toString();
+        }
+
+        // Row 1 (y=245): steps / heart rate.
         var sw = dc.getTextWidthInPixels(steps, font);
-        drawStepsIcon(dc, 158 - sw / 2 - 8 - 15, y - 6, STEP_GREEN);
-        dc.setColor(dataColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(158, y, font, steps,
-                    Graphics.TEXT_JUSTIFY_CENTER |
+        var hw = dc.getTextWidthInPixels(hrText, font);
+        var rowW = 28 + sw + 36 + 28 + hw;
+        var iconX = 227 - rowW / 2 + 14;
+        drawStepsIcon(dc, iconX, 241, STEP_GREEN);
+        dc.setColor(STEP_GREEN, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(iconX + 28, 245, font, steps,
+                    Graphics.TEXT_JUSTIFY_LEFT |
+                    Graphics.TEXT_JUSTIFY_VCENTER);
+        var hrIconX = iconX + 28 + sw + 36;
+        drawHeartIcon(dc, hrIconX, 245, HEART_RED);
+        dc.setColor(HEART_RED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(hrIconX + 28, 245, font, hrText,
+                    Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var hw = dc.getTextWidthInPixels(hrText, font);
-        drawHeartIcon(dc, 296 - hw / 2 - 8 - 13, y, HEART_RED);
-        dc.setColor(dataColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(296, y, font, hrText,
-                    Graphics.TEXT_JUSTIFY_CENTER |
+        // Row 2 (y=325): precipitation / Body Battery. Weather icon
+        // geometry is centred ~6px above its row in the preview.
+        var rw = dc.getTextWidthInPixels(rainText, font);
+        var bw = dc.getTextWidthInPixels(bbText, font);
+        rowW = 28 + rw + 36 + 28 + bw;
+        iconX = 227 - rowW / 2 + 14;
+        drawConditionIcon(dc, iconX, 319, cond);
+        dc.setColor(RAIN_TINT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(iconX + 28, 325, font, rainText,
+                    Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
+        var bbIconX = iconX + 28 + rw + 36;
+        drawBodyBatteryIcon(dc, bbIconX, 325);
+        dc.setColor(BB_BLUE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(bbIconX + 28, 325, font, bbText,
+                    Graphics.TEXT_JUSTIFY_LEFT |
+                    Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Gold moon phase above the logo, centre (227,382) r=20.
+    // Age from a known new moon (2000-01-06 18:14 UTC = epoch
+    // 947182440) and the synodic month 29.53059 d; computed on each
+    // update (negligible cost, not drawn in AOD). Northern-hemisphere
+    // view: waxing lit on the right, waning lit on the left.
+    // Drawing: dark disc, then lit half-disc + terminator ellipse
+    // whose half-width is r*|cos(2*pi*phase)|.
+    hidden function drawMoon(dc as Graphics.Dc) as Void {
+        var cx = 227;
+        var cy = 382;
+        var r = 20;
+        var ageDays = (Time.now().value() - 947182440) / 86400.0;
+        var phase = ageDays / 29.53059;
+        phase = phase - phase.toNumber(); // fractional part
+        if (phase < 0.0) { phase += 1.0; }
+        dc.setColor(MOON_DARK, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy, r);
+        var cosT = Math.cos(2.0 * 3.14159 * phase);
+        var termHalf = (r * ((cosT < 0) ? -cosT : cosT)).toNumber();
+        dc.setColor(MOON_LIT, Graphics.COLOR_TRANSPARENT);
+        if (phase < 0.5) {
+            // Waxing: right half lit.
+            dc.fillPolygon(halfDiscPoints(cx, cy, r, true));
+            if (phase < 0.25) {
+                // Crescent: dark ellipse eats into the lit half.
+                dc.setColor(MOON_DARK, Graphics.COLOR_TRANSPARENT);
+                dc.fillEllipse(cx, cy, termHalf, r);
+            } else {
+                // Gibbous: lit ellipse bulges into the dark half.
+                dc.fillEllipse(cx, cy, termHalf, r);
+            }
+        } else {
+            // Waning: left half lit.
+            dc.fillPolygon(halfDiscPoints(cx, cy, r, false));
+            if (phase < 0.75) {
+                dc.fillEllipse(cx, cy, termHalf, r);
+            } else {
+                dc.setColor(MOON_DARK, Graphics.COLOR_TRANSPARENT);
+                dc.fillEllipse(cx, cy, termHalf, r);
+            }
+        }
+    }
+
+    // Sampled half-disc polygon (right or left half), for the moon.
+    hidden function halfDiscPoints(cx as Number, cy as Number,
+                                   r as Number,
+                                   right as Boolean) as Array {
+        var pts = [];
+        for (var i = 0; i <= 18; i++) {
+            var a = -3.14159 / 2.0 + i * 3.14159 / 18.0;
+            var x = cx + (r * Math.cos(a)).toNumber();
+            if (!right) {
+                x = cx - (r * Math.cos(a)).toNumber();
+            }
+            pts.add([x, cy + (r * Math.sin(a)).toNumber()]);
+        }
+        return pts;
     }
 
     hidden function formatSteps(steps as Number) as String {
@@ -956,18 +968,21 @@ class MinimalRingView extends WatchUi.WatchFace {
                         [cx, cy + 14]]);
     }
 
-    // Body Battery: Garmin-style blue arms-up bust figure (no gauge
-    // arc, no bolt, no legs), preview center (296,384), (90,170,255).
+    // Body Battery: blue arms-up figure (render_preview_v16.py):
+    // head circle, trapezoid torso, raised arms with round hands.
     hidden function drawBodyBatteryIcon(dc as Graphics.Dc,
                                         cx as Number,
                                         cy as Number) as Void {
-        dc.setColor(0x5AAAFF, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy - 7, 6);
-        dc.fillPolygon([[cx - 13, cy - 12], [cx - 7, cy - 15],
-                        [cx - 4, cy - 3], [cx + 4, cy - 3],
-                        [cx + 7, cy - 15], [cx + 13, cy - 12],
-                        [cx + 9, cy + 2], [cx + 8, cy + 16],
-                        [cx - 8, cy + 16], [cx - 9, cy + 2]]);
+        dc.setColor(BB_BLUE, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy - 13, 6);
+        dc.fillPolygon([[cx - 8, cy - 5], [cx + 8, cy - 5],
+                        [cx + 10, cy + 19], [cx - 10, cy + 19]]);
+        dc.setPenWidth(7);
+        dc.drawLine(cx - 6, cy - 4, cx - 15, cy - 17);
+        dc.drawLine(cx + 6, cy - 4, cx + 15, cy - 17);
+        dc.setPenWidth(1);
+        dc.fillCircle(cx - 15, cy - 17, 4);
+        dc.fillCircle(cx + 15, cy - 17, 4);
     }
 
     // Low-power / AOD: dim time + date shifted each minute for burn-in

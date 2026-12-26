@@ -1,63 +1,60 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v15)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v17)
 
-Custom Connect IQ watch face matching `preview-minimalring-v15.png`
-(render script: `render_preview_v15.py`, 454x454 layout coordinates).
-v15: rounded Comfortaa Bold font everywhere (tabular-cell time so the
-colon and the whole HH:MM group are both dead center, colon ink
-shifted up 17px to straddle the digit center), white date, compact
-lower rows (steps/HR y=232, small rings y=312), outer tick right of
-the battery removed, and gold annular-sector extensions that are one
-piece with the outer ring (outer arc = ring outer edge r=222, inner
-arc concentric, radial sides; sampled fillPolygon): top sector
-(20 deg, inner r=194) engraved with the battery number + a small
-bolt directly on the gold (no battery box, no % sign; group centered
-for any digit count), bottom sector (38 deg, inner r=194) engraved
-with FENIX PRO arc lettering in Michroma (stroke-boldened, PRO
-bolder; FENIX black, PRO white). Since Monkey C cannot rotate
-text, `make_logo.py` pre-renders the lettering as an anti-aliased
-bitmap FONT (glyph F = FENIX part, P = PRO part) drawn via
-setColor -- a bitmap drawable was palette-quantized with a single
-transparent colour and looked jagged on device. Body Battery icon is the Garmin-
-style blue arms-up bust figure (no gauge arc, no bolt). Sectors
-follow the Customize ring color (top also follows low-battery red);
-engraved glyphs stay black/white. v14: flat vivid iOS-rounded icons
-(light-green two-shoe-print steps, red heart, white bust + yellow bolt
-for Body Battery, vivid weather set with wide flat clouds and capsule
-rain/fog/sun-ray lines, big snowflake for snow), thicker gold rings
-(outer 6px, small 5px), capsule gauge ticks, steps/HR row and bottom
-rings moved up, time font enlarged 118 -> 128. No seconds digits;
-HH:MM is truly centered.
-Pure black background; classic gold `#D4AF37` is used only for rings,
-each over a dark grey `#3A3A3A` track. Texture (v11): metallic gradient
-arcs (deep gold at the start brightening to classic gold, last ~28 deg
-fading into the track at the moving tip), gauge ticks, inner hairline,
-gold start dots on the small rings, flat vivid icons,
-breathing colon,
-dim gold ring in AOD:
+Custom Connect IQ watch face matching `preview-minimalring-v17c.png`
+(render scripts: `render_v17c.py` moon version / `render_v17b.py`,
+454x454 layout coordinates).
+v17: bottom small rings removed — two icon+number data rows instead
+(steps/HR y=245, precipitation/Body Battery y=325; Comfortaa 40,
+numbers tinted to their icon colour: steps light green, heart red,
+precipitation light blue, Body Battery blue; each row dynamically
+centered by actual content width). Time is a strong-contrast gold
+gradient, bright left (255,214,100) -> classic gold centre ->
+deep bronze right (110,78,18), applied per digit (Monkey C text is
+single-colour; colon takes the centre gold and breathes to dark
+bronze). The outer battery ring uses the same gradient family:
+deep bronze clockwise brightening to bright gold, last ~28 deg
+fading into black. No grey track, no gauge ticks, no hairline.
+Gold moon phase above the logo (centre 227,382, r=20; lit
+255,214,100, dark 70,55,25), computed from date on each update
+(synodic month 29.53059 d from new moon 2000-01-06 18:14 UTC;
+waxing lit right, waning lit left; not drawn in AOD).
+v15: rounded Comfortaa Bold font everywhere (tabular-cell time so
+the colon and the whole HH:MM group are both dead center, colon ink
+shifted up 17px), white date, gold annular-sector extensions that
+are one piece with the outer ring (outer arc = ring outer edge
+r=222, inner arc concentric, radial sides; sampled fillPolygon):
+top sector (20 deg, inner r=194) engraved with the battery number
++ a small bolt directly on the gold (no battery box, no % sign;
+group centered for any digit count), bottom sector (38 deg, inner
+r=194) engraved with FENIX PRO arc lettering in Michroma
+(stroke-boldened, PRO bolder; FENIX black, PRO white). Since
+Monkey C cannot rotate text, `make_logo.py` pre-renders the
+lettering as an anti-aliased bitmap FONT (glyph F = FENIX part,
+P = PRO part) drawn via setColor. Body Battery icon is the blue
+arms-up figure. Sectors follow the Customize ring color (top also
+follows low-battery red); engraved glyphs stay black/white.
+Flat vivid iOS-rounded weather icons (wide flat clouds, capsule
+rain/fog/sun-ray lines, big snowflake for snow; moon at night when
+clear, rain icon at night when raining). No seconds digits;
+HH:MM is truly centered. Pure black background.
 
-- Outer ring (r=219): watch battery. Gold sector extension at
-  12 o'clock with battery number + small bolt engraved; gold arc
-  runs clockwise from the sector's right end, length = battery % of
-  the remaining 340 deg. Matching sector at 6 o'clock: FENIX PRO.
+- Outer ring (r=219): watch battery, gold arc clockwise from the
+  top sector's right end, length = battery % of the remaining
+  340 deg. Matching sector at 6 o'clock: FENIX PRO, gold moon
+  phase just above it.
 - Date `MM/DD（曜）` with hardcoded Japanese weekday kanji
   (日月火水木金土). Digits/slash in the custom font, kanji in the
   system font.
-- Huge HH:MM truly centered (no seconds digits since v12). The colon
-  breathes (brightness alternates each second, partial update) while
-  awake.
-- Steps (k format: 8432 -> 8.4k) and heart rate: the NUMBER is
-  centered on the ring axis below (158/296, same as ring and
-  weather/figure icon), icon left of the number.
-- Bottom-left gold ring: precipitation probability % inside, weather
-  condition icon below (sun / moon at night when clear / cloud / rain /
-  snow / thunderstorm / fog). Night rain shows the rain icon, not the
-  moon. No temperature text anywhere.
-- Bottom-right gold ring: Body Battery inside (100 = complete gold
-  circle), blue arms-up figure icon below.
+- Huge HH:MM truly centered, gold gradient (fixed; Customize
+  dataColor no longer affects the time or the tinted data numbers).
+  The colon breathes while awake.
+- Data rows: steps (k format: 8432 -> 8.4k) / heart rate;
+  precipitation % with weather condition icon / Body Battery with
+  blue arms-up figure. No temperature text anywhere.
 
 Font: Comfortaa Bold (OFL, `fonts/Comfortaa.ttf`, variable font
 instanced at weight 700 in the generator) embedded as Connect IQ
-bitmap fonts for digits/symbols at sizes 128/36/34/30/22.
+bitmap fonts for digits/symbols at sizes 128/40/30/22.
 Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`)
 and `python3 make_logo.py` (arc lettering font). Font atlases are
 RGBA with coverage in all four channels, rendered 2x and
@@ -87,21 +84,23 @@ installed and colors were changed there, the stored choice carries over.
 ## Notes / limitations
 - Weather comes from Toybox.Weather cached data (Garmin Connect/phone
   sync): `CurrentConditions.precipitationChance` + `condition`, with
-  today's `DailyForecast` as fallback. No data -> `--%`, grey track
-  only, cloud icon. Freshness follows the phone sync.
+  today's `DailyForecast` as fallback. No data -> `--%`, cloud icon.
+  Freshness follows the phone sync.
 - Night is determined from `Weather.getSunrise/getSunset` at the
   weather observation location when available, else hour < 6 or >= 18.
 - Body Battery and heart rate come from the Complications API
   (heart-rate fallback: activity info only).
-  Null Body Battery -> `--`, grey track only.
+  Null Body Battery -> `--`.
 - Low-power/AOD: dim time + date shifted each minute for burn-in
   protection, plus a very dim static gold battery arc (width 3).
   No ticks/small rings; colon steady. No seconds digits anywhere
   (removed in v12; a stored showSeconds property from older installs
   is simply ignored).
-- Gradient derives from the Customize ring color (deep = scaled-down
-  color; gold uses exact deep gold (140,106,31)); tip always fades to
-  the track grey. Arcs are segmented (<=48 solid + 12 fade segments).
+- Ring gradient derives from the Customize ring color (deep =
+  scaled down 55% to black, bright = scaled up 45% to white; gold
+  uses exact deep bronze (110,78,18) / bright gold (255,214,100));
+  tip fades into black. Time gradient is fixed gold regardless of
+  Customize colours. Arc is segmented (<=48 solid + 12 fade).
 - Built with Connect IQ SDK 9.3.1 + a reconstructed fenix9pro47mm
   device profile (part number 006-B4953-00, CIQ 6.0.3) because official
   device profiles require a Garmin developer login. Compile verified
