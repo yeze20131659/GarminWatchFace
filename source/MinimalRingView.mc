@@ -10,24 +10,34 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v12: pure-black minimalist face for Fenix 9 Pro 47mm (454x454).
+// MinimalRing v14: pure-black minimalist face for Fenix 9 Pro 47mm (454x454).
 // Gold (#D4AF37) is used only for rings, over a dark grey track. Texture:
 // metallic gradient arcs (deep gold -> gold -> fade into track at the tip),
-// gauge ticks, inner hairline, gold start dots, solid filled icons,
-// breathing
-// colon, dim gold ring in AOD.
+// capsule gauge ticks, inner hairline, gold start dots, flat vivid
+// iOS-rounded icons, breathing colon, dim gold ring in AOD.
 //  - outer ring = watch battery, icon + % embedded at 12 o'clock
 //  - bottom-left ring = precipitation probability, weather icon below
-//  - bottom-right ring = Body Battery, bolt icon below
+//  - bottom-right ring = Body Battery, bust + bolt icon below
 // Date MM/DD（曜）, huge HH:MM truly centered (no seconds; colon breathes),
 // steps (k format) / heart rate.
-// Layout coordinates follow render_preview_v8.py (454x454 space).
+// Layout coordinates follow render_preview_v14.py (454x454 space).
 class MinimalRingView extends WatchUi.WatchFace {
 
     const GOLD = 0xD4AF37;
     const TRACK = 0x3A3A3A;
     const GREY = 0xBEBEBE;
     const WHITE = 0xFFFFFF;
+    // v14 flat vivid icon colors (preview-vivid-icons.png).
+    const STEP_GREEN = 0x96E6A0; // (150,230,160)
+    const HEART_RED = 0xEB3C46;  // (235,60,70)
+    const BOLT_YELLOW = 0xFACD32; // (250,205,50)
+    const RAIN_BLUE = 0x50A0FF;  // (80,160,255)
+    const CLOUD_WHITE = 0xF0F4F8; // (240,244,248)
+    const CLOUD_GREY = 0xB9C6D7;  // (185,198,215)
+    const STORM_GREY = 0xAFBCCD;  // (175,188,205)
+    const SNOW_BLUE = 0xDCF0FF;   // (220,240,255)
+    const FOG_GREY = 0xB4C8DC;    // (180,200,220)
+    const TICK_GREY = 0x8C8C8C;   // (140,140,140)
 
     hidden var _sleep as Boolean = false;
     hidden var _bbId as Complications.Id or Null = null;
@@ -68,7 +78,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         // Each font loads independently; a failure leaves null and the
         // draw code falls back to system fonts instead of crashing.
         try {
-            _fontTime = WatchUi.loadResource($.Rez.Fonts.Chakra118)
+            _fontTime = WatchUi.loadResource($.Rez.Fonts.Chakra128)
                 as FontResource;
         } catch (e) { _fontTime = null; }
         try {
@@ -196,7 +206,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         var sec = System.getClockTime().sec;
         dc.setColor((sec % 2 == 0) ? Settings.dataColor() : 0x4A4A4A,
                     Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_colonX + 2, 160,
+        dc.drawText(_colonX + 2, 158,
                     fontOr(_fontTime, Graphics.FONT_NUMBER_HOT), ":",
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
@@ -331,10 +341,14 @@ class MinimalRingView extends WatchUi.WatchFace {
         var a = deg * 3.14159 / 180.0;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(penWidth);
-        dc.drawLine(cx + (r0 * Math.cos(a)).toNumber(),
-                    cy - (r0 * Math.sin(a)).toNumber(),
-                    cx + (r1 * Math.cos(a)).toNumber(),
-                    cy - (r1 * Math.sin(a)).toNumber());
+        var x0 = cx + (r0 * Math.cos(a)).toNumber();
+        var y0 = cy - (r0 * Math.sin(a)).toNumber();
+        var x1 = cx + (r1 * Math.cos(a)).toNumber();
+        var y1 = cy - (r1 * Math.sin(a)).toNumber();
+        dc.drawLine(x0, y0, x1, y1);
+        // Round caps: tick reads as a capsule rounded rectangle.
+        dc.fillCircle(x0, y0, penWidth / 2);
+        dc.fillCircle(x1, y1, penWidth / 2);
         dc.setPenWidth(1);
     }
 
@@ -353,7 +367,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         var frac = battery / 100.0;
         if (frac < 0.0) { frac = 0.0; }
         if (frac > 1.0) { frac = 1.0; }
-        drawRingArc(dc, cx, cy, 219, 5, 75, 330.0, frac,
+        drawRingArc(dc, cx, cy, 219, 6, 75, 330.0, frac,
                     ringColor(battery));
 
         // Inner hairline r=206, broken at the top battery label
@@ -367,7 +381,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         // same grey as the small ticks. Inner end stays clear of the
         // r=206 hairline, outer end meets the ring's inner edge.
         for (var k = 0; k < 10; k++) {
-            drawTick(dc, cx, cy, 209, 216, 75.0 - k * 33.0, 0x6E6E6E, 3);
+            drawTick(dc, cx, cy, 207, 214, 75.0 - k * 33.0, TICK_GREY, 5);
         }
 
         // Battery icon + % sitting in the gap, white on a black cutout.
@@ -396,7 +410,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawBottomRings(dc as Graphics.Dc,
                                     dataColor as Number) as Void {
         var color = Settings.ringColor();
-        var ringY = 336;
+        var ringY = 328;
         var rainCx = 158;
         var bbCx = 296;
 
@@ -413,10 +427,10 @@ class MinimalRingView extends WatchUi.WatchFace {
             rainFrac = clamped / 100.0;
             rainText = clamped.toString() + "%";
         }
-        drawRingArc(dc, rainCx, ringY, 44, 4, 90, 360.0, rainFrac, color);
+        drawRingArc(dc, rainCx, ringY, 44, 5, 90, 360.0, rainFrac, color);
         drawRingText(dc, rainCx, ringY, rainText, dataColor);
         drawSmallRingTexture(dc, rainCx, ringY, color);
-        drawConditionIcon(dc, rainCx, 402, cond, GREY);
+        drawConditionIcon(dc, rainCx, 402, cond);
 
         var bbFrac = 0.0;
         var bbText = "--";
@@ -427,10 +441,10 @@ class MinimalRingView extends WatchUi.WatchFace {
             bbFrac = bb / 100.0;
             bbText = bb.toString();
         }
-        drawRingArc(dc, bbCx, ringY, 44, 4, 90, 360.0, bbFrac, color);
+        drawRingArc(dc, bbCx, ringY, 44, 5, 90, 360.0, bbFrac, color);
         drawRingText(dc, bbCx, ringY, bbText, dataColor);
         drawSmallRingTexture(dc, bbCx, ringY, color);
-        drawBoltIcon(dc, bbCx, 402, GREY);
+        drawBodyBatteryIcon(dc, bbCx, 402);
     }
 
     // Quarter ticks (0/25/50/75) inside a small ring + gold start dot
@@ -438,9 +452,9 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawSmallRingTexture(dc as Graphics.Dc,
                                          cx as Number, cy as Number,
                                          color as Number) as Void {
-        var degs = [90.0, 0.0, -90.0, 180.0];
-        for (var i = 0; i < 4; i++) {
-            drawTick(dc, cx, cy, 38, 42, degs[i], 0x6E6E6E, 2);
+        var degs = [0.0, -90.0, 180.0];
+        for (var i = 0; i < 3; i++) {
+            drawTick(dc, cx, cy, 36, 40, degs[i], TICK_GREY, 4);
         }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(cx, cy - 44, 4);
@@ -553,16 +567,16 @@ class MinimalRingView extends WatchUi.WatchFace {
         var tw = hhW + colonW + mmW;
         var x = (w - tw) / 2;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 160, font, hh,
+        dc.drawText(x, 158, font, hh,
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(x + hhW + colonW, 160, font, mm,
+        dc.drawText(x + hhW + colonW, 158, font, mm,
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
         // Colon drawn separately so it can breathe in partial updates.
         var fontH = dc.getFontHeight(font);
         _colonX = x + hhW - 2;
-        _colonY = 160 - fontH / 2;
+        _colonY = 158 - fontH / 2;
         _colonW = colonW + 4;
         _colonH = fontH;
         drawColon(dc);
@@ -573,7 +587,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawStepsHeart(dc as Graphics.Dc,
                                    dataColor as Number) as Void {
         var font = fontOr(_fontData, Graphics.FONT_MEDIUM);
-        var y = 262;
+        var y = 246;
 
         var steps = "--";
         try {
@@ -595,7 +609,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         // Each icon+value group is centered on its ring center below.
         var sw = 30 + 8 + dc.getTextWidthInPixels(steps, font);
         var sx = 158 - sw / 2;
-        drawStepsIcon(dc, sx + 15, y - 6, GREY);
+        drawStepsIcon(dc, sx + 15, y - 6, STEP_GREEN);
         dc.setColor(dataColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(sx + 38, y, font, steps,
                     Graphics.TEXT_JUSTIFY_LEFT |
@@ -603,7 +617,7 @@ class MinimalRingView extends WatchUi.WatchFace {
 
         var hw = 26 + 8 + dc.getTextWidthInPixels(hrText, font);
         var hx = 296 - hw / 2;
-        drawHeartIcon(dc, hx + 13, y, GREY);
+        drawHeartIcon(dc, hx + 13, y, HEART_RED);
         dc.setColor(dataColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(hx + 34, y, font, hrText,
                     Graphics.TEXT_JUSTIFY_LEFT |
@@ -692,12 +706,44 @@ class MinimalRingView extends WatchUi.WatchFace {
         return hour < 6 || hour >= 18;
     }
 
-    // Solid grey filled icons: sun / moon / cloud / rain / snow /
-    // storm / fog (rain/fog lines and sun rays remain strokes).
-    // Precipitation icons win at night; the moon only replaces a clear sun.
+    // v14 flat vivid weather icons, iOS-rounded style: wide flat
+    // clouds with rounded bottoms, capsule lines (thick line + round
+    // end caps) everywhere, no sharp ends. Geometry scaled from
+    // render_vivid_preview.py to fit below the left ring (ring bottom
+    // y=372, outer ring ~y=435 at x=158) without overlap.
+    hidden function drawCapsule(dc as Graphics.Dc, x1 as Number,
+                                y1 as Number, x2 as Number,
+                                y2 as Number, w as Number,
+                                color as Number) as Void {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(w);
+        dc.drawLine(x1, y1, x2, y2);
+        dc.fillCircle(x1, y1, w / 2);
+        dc.fillCircle(x2, y2, w / 2);
+        dc.setPenWidth(1);
+    }
+
+    // Wide flat cloud: three low bumps + rounded-rectangle base.
+    // (cx, cy) is the sheet-geometry center; s scales sheet units.
+    hidden function drawCloud(dc as Graphics.Dc, cx as Number,
+                              cy as Number, s as Float,
+                              color as Number) as Void {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(cx + (-23 * s).toNumber(), cy + (8 * s).toNumber(),
+                       (19 * s).toNumber(), (12 * s).toNumber());
+        dc.fillEllipse(cx + (2 * s).toNumber(), cy + (1 * s).toNumber(),
+                       (20 * s).toNumber(), (19 * s).toNumber());
+        dc.fillEllipse(cx + (26 * s).toNumber(), cy + (7 * s).toNumber(),
+                       (16 * s).toNumber(), (13 * s).toNumber());
+        dc.fillRoundedRectangle(cx + (-42 * s).toNumber(),
+                                cy + (2 * s).toNumber(),
+                                (84 * s).toNumber(), (18 * s).toNumber(),
+                                (9 * s).toNumber());
+    }
+
     hidden function drawConditionIcon(dc as Graphics.Dc, cx as Number,
-                                      cy as Number, cond as Number,
-                                      color as Number) as Void {
+                                      cy as Number,
+                                      cond as Number) as Void {
         var isClear = (cond == Weather.CONDITION_CLEAR ||
                        cond == Weather.CONDITION_FAIR ||
                        cond == Weather.CONDITION_MOSTLY_CLEAR);
@@ -735,54 +781,87 @@ class MinimalRingView extends WatchUi.WatchFace {
                      cond == Weather.CONDITION_HAZE ||
                      cond == Weather.CONDITION_MIST);
 
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        if (isClear && !isRain && !isSnow && !isStorm && !isFog) {
-            if (isNight()) {
-                // Filled crescent moon: grey disc with a black offset
-                // disc cut out of it (background is pure black).
-                dc.fillCircle(cx, cy, 12);
-                dc.setColor(Graphics.COLOR_BLACK,
-                            Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(cx + 8, cy, 11);
-                dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            } else {
-                dc.fillCircle(cx, cy, 10);
-                for (var i = 0; i < 8; i++) {
-                    var a = i * 3.14159 / 4.0;
-                    dc.drawLine(cx + (15 * Math.cos(a)).toNumber(),
-                                cy + (15 * Math.sin(a)).toNumber(),
-                                cx + (20 * Math.cos(a)).toNumber(),
-                                cy + (20 * Math.sin(a)).toNumber());
+        if (isStorm) {
+            drawCloud(dc, cx, cy - 12, 0.58, STORM_GREY);
+            dc.setColor(BOLT_YELLOW, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[cx + 3, cy + 1], [cx - 6, cy + 17],
+                            [cx - 1, cy + 17], [cx - 3, cy + 27],
+                            [cx + 7, cy + 11], [cx + 1, cy + 11]]);
+            drawCapsule(dc, cx - 14, cy + 8, cx - 19, cy + 18, 4,
+                        RAIN_BLUE);
+            drawCapsule(dc, cx + 14, cy + 8, cx + 9, cy + 18, 4,
+                        RAIN_BLUE);
+        } else if (isRain) {
+            // Cloud center ~y=390, rain capsules below to ~y=424.
+            drawCloud(dc, cx, cy - 12, 0.62, CLOUD_WHITE);
+            var dxs = [-12, 0, 12];
+            for (var i = 0; i < 3; i++) {
+                drawCapsule(dc, cx + dxs[i], cy + 8, cx + dxs[i] - 5,
+                            cy + 19, 4, RAIN_BLUE);
+            }
+        } else if (isSnow) {
+            // One big snowflake, no cloud, round caps.
+            var r = 19.0;
+            for (var k = 0; k < 6; k++) {
+                var a = k * 3.14159 / 3.0;
+                var ex = cx + (r * Math.cos(a)).toNumber();
+                var ey = cy + (r * Math.sin(a)).toNumber();
+                drawCapsule(dc, cx, cy, ex, ey, 4, SNOW_BLUE);
+                var ts = [0.55, 0.8];
+                for (var j = 0; j < 2; j++) {
+                    var bx = cx + r * ts[j] * Math.cos(a);
+                    var by = cy + r * ts[j] * Math.sin(a);
+                    var das = [0.7, -0.7];
+                    for (var m = 0; m < 2; m++) {
+                        drawCapsule(
+                            dc, bx.toNumber(), by.toNumber(),
+                            (bx + 7.0 * Math.cos(a + das[m])).toNumber(),
+                            (by + 7.0 * Math.sin(a + das[m])).toNumber(),
+                            3, SNOW_BLUE);
+                    }
                 }
             }
-            dc.setPenWidth(1);
-            return;
-        }
-
-        // Filled cloud (preview geometry, ~40px wide, flat base at
-        // cy+12): union of three discs + body rect, clipped at base.
-        dc.setClip(cx - 20, cy - 18, 42, 31);
-        dc.fillCircle(cx - 8, cy + 2, 11);
-        dc.fillCircle(cx + 2, cy - 4, 13);
-        dc.fillCircle(cx + 12, cy + 3, 9);
-        dc.fillRectangle(cx - 19, cy + 2, 40, 11);
-        dc.clearClip();
-        if (isStorm) {
-            dc.fillPolygon([[cx + 3, cy + 15], [cx - 6, cy + 24],
-                            [cx - 1, cy + 24], [cx - 3, cy + 31],
-                            [cx + 7, cy + 21], [cx + 1, cy + 21]]);
-        } else if (isRain) {
-            dc.drawLine(cx - 10, cy + 17, cx - 14, cy + 26);
-            dc.drawLine(cx + 2, cy + 17, cx - 2, cy + 26);
-            dc.drawLine(cx + 14, cy + 17, cx + 10, cy + 26);
-        } else if (isSnow) {
-            dc.fillCircle(cx - 10, cy + 21, 2);
-            dc.fillCircle(cx + 2, cy + 24, 2);
-            dc.fillCircle(cx + 14, cy + 21, 2);
         } else if (isFog) {
-            dc.drawLine(cx - 14, cy + 19, cx + 16, cy + 19);
-            dc.drawLine(cx - 10, cy + 26, cx + 12, cy + 26);
+            var dys = [-13, -4, 4, 13];
+            var ws = [19, 14, 19, 14];
+            for (var i = 0; i < 4; i++) {
+                drawCapsule(dc, cx - ws[i], cy + dys[i], cx + ws[i],
+                            cy + dys[i], 4, FOG_GREY);
+            }
+        } else if (isClear) {
+            if (isNight()) {
+                // Pale-yellow crescent + white sparkle stars.
+                dc.setColor(0xFAE6A0, Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(cx - 2, cy, 12);
+                dc.setColor(Graphics.COLOR_BLACK,
+                            Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(cx + 4, cy - 3, 11);
+                var stars = [[13, -10], [18, 1], [10, 9]];
+                for (var i = 0; i < 3; i++) {
+                    var sx = cx + stars[i][0];
+                    var sy = cy + stars[i][1];
+                    drawCapsule(dc, sx - 3, sy, sx + 3, sy, 2, WHITE);
+                    drawCapsule(dc, sx, sy - 3, sx, sy + 3, 2, WHITE);
+                }
+            } else {
+                for (var i = 0; i < 8; i++) {
+                    var a = i * 3.14159 / 4.0;
+                    drawCapsule(
+                        dc,
+                        cx + (15 * Math.cos(a)).toNumber(),
+                        cy + (15 * Math.sin(a)).toNumber(),
+                        cx + (19 * Math.cos(a)).toNumber(),
+                        cy + (19 * Math.sin(a)).toNumber(),
+                        4, 0xFFAA28);
+                }
+                dc.setColor(0xFFC332, Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(cx, cy, 11);
+            }
+        } else {
+            // Cloudy/overcast/unknown: two flat clouds tightly
+            // overlapped, grey-blue behind, white in front.
+            drawCloud(dc, cx - 6, cy + 6, 0.45, CLOUD_GREY);
+            drawCloud(dc, cx + 6, cy - 5, 0.48, CLOUD_WHITE);
         }
         dc.setPenWidth(1);
     }
@@ -807,12 +886,22 @@ class MinimalRingView extends WatchUi.WatchFace {
                         [cx, cy + 14]]);
     }
 
-    hidden function drawBoltIcon(dc as Graphics.Dc, cx as Number,
-                                 cy as Number, color as Number) as Void {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[cx + 4, cy - 14], [cx - 8, cy + 3],
-                        [cx - 1, cy + 3], [cx - 4, cy + 15],
-                        [cx + 9, cy - 4], [cx + 1, cy - 4]]);
+    // Body Battery: white human bust silhouette (head + shoulders)
+    // with a yellow bolt on the chest, preview scale 0.8 at (296,402).
+    hidden function drawBodyBatteryIcon(dc as Graphics.Dc,
+                                        cx as Number,
+                                        cy as Number) as Void {
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy - 15, 9);
+        // Shoulders: top half of a wide ellipse, clipped at its base.
+        dc.setClip(cx - 20, cy - 6, 40, 18);
+        dc.fillEllipse(cx, cy + 11, 19, 16);
+        dc.clearClip();
+        dc.fillRectangle(cx - 19, cy + 10, 38, 2);
+        dc.setColor(BOLT_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[cx + 2, cy - 2], [cx - 6, cy + 10],
+                        [cx, cy + 10], [cx - 2, cy + 19],
+                        [cx + 6, cy + 7], [cx + 1, cy + 7]]);
     }
 
     // Low-power / AOD: dim time + date shifted each minute for burn-in

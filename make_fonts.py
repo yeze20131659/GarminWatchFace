@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 
 CHARS = "0123456789:%k.-/"
-SIZES = {118: "Chakra118", 36: "Chakra36",
+SIZES = {128: "Chakra128", 36: "Chakra36",
          34: "Chakra34", 30: "Chakra30", 26: "Chakra26"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "resources", "fonts")

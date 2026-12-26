@@ -1,14 +1,19 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v12)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v14)
 
-Custom Connect IQ watch face matching `preview-minimalring-v11.png`
-(render script: `render_preview_v11.py`, 454x454 layout coordinates),
-except v12 removes the seconds digits so HH:MM is truly centered
-(option B in `preview-minimalring-seconds.png`).
+Custom Connect IQ watch face matching `preview-minimalring-v14.png`
+(render scripts: `render_preview_v14.py` + `render_vivid_preview.py`,
+454x454 layout coordinates). v14: flat vivid iOS-rounded icons
+(light-green two-shoe-print steps, red heart, white bust + yellow bolt
+for Body Battery, vivid weather set with wide flat clouds and capsule
+rain/fog/sun-ray lines, big snowflake for snow), thicker gold rings
+(outer 6px, small 5px), capsule gauge ticks, steps/HR row and bottom
+rings moved up, time font enlarged 118 -> 128. No seconds digits;
+HH:MM is truly centered.
 Pure black background; classic gold `#D4AF37` is used only for rings,
 each over a dark grey `#3A3A3A` track. Texture (v11): metallic gradient
 arcs (deep gold at the start brightening to classic gold, last ~28 deg
 fading into the track at the moving tip), gauge ticks, inner hairline,
-gold start dots on the small rings, solid filled grey icons,
+gold start dots on the small rings, flat vivid icons,
 breathing colon,
 dim gold ring in AOD:
 
@@ -28,10 +33,10 @@ dim gold ring in AOD:
   snow / thunderstorm / fog). Night rain shows the rain icon, not the
   moon. No temperature text anywhere.
 - Bottom-right gold ring: Body Battery inside (100 = complete gold
-  circle), bolt icon below.
+  circle), bust + bolt icon below.
 
 Font: Chakra Petch Bold (OFL, `fonts/ChakraPetch.ttf`) embedded as
-Connect IQ bitmap fonts for digits/symbols at sizes 118/36/34/30/26.
+Connect IQ bitmap fonts for digits/symbols at sizes 128/36/34/30/26.
 Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`).
 
 ## Install (Windows)
