@@ -1,21 +1,35 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v17)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v18)
 
-Custom Connect IQ watch face matching `preview-minimalring-v17c.png`
-(render scripts: `render_v17c.py` moon version / `render_v17b.py`,
-454x454 layout coordinates).
+Custom Connect IQ watch face matching `preview-minimalring-v18f.png`
+(render script: `render_v18f.py`, 454x454 layout coordinates).
+v18: all golds brightened (gradient deep 150,110,30 -> sector/mid
+232,195,80 -> bright 255,226,130; Customize Gold palette value is
+now 232,195,80); moon dark side lightened to 120,95,45 so it no
+longer blends into the black background. Time digits hug the colon
+with equal ~10px gaps (tabular cells removed; colon still x=227,
+breathing), forced 24-hour regardless of the system setting, time
+centre moved up to y=150. Three fixed status icons under the time
+(y=222, spacing 40, alarm at x=227): bell (notificationCount>0),
+alarm clock (alarmCount>0), bluetooth (phoneConnected) — always
+drawn, white when active, grey (90,90,90) with a slash when not.
+Data rows compacted (steps/HR y=264, precipitation/Body Battery
+y=326, spacing 62) with a fixed centre divide: left module number
+right-aligns ending x=209, right module starts x=245, so the
+inter-module gap centres on x=227 aligned with colon, middle
+status icon and moon; left icon follows its number width. Night
+weather crescent+stars kept inside the icon slot (stars end by
+iconCx+18, number at iconCx+28).
 v17: bottom small rings removed — two icon+number data rows instead
-(steps/HR y=245, precipitation/Body Battery y=325; Comfortaa 40,
-numbers tinted to their icon colour: steps light green, heart red,
-precipitation light blue, Body Battery blue; each row dynamically
-centered by actual content width). Time is a strong-contrast gold
-gradient, bright left (255,214,100) -> classic gold centre ->
-deep bronze right (110,78,18), applied per digit (Monkey C text is
-single-colour; colon takes the centre gold and breathes to dark
-bronze). The outer battery ring uses the same gradient family:
-deep bronze clockwise brightening to bright gold, last ~28 deg
-fading into black. No grey track, no gauge ticks, no hairline.
+(Comfortaa 40, numbers tinted to their icon colour: steps light
+green, heart red, precipitation light blue, Body Battery blue).
+Time is a strong-contrast gold gradient, bright left -> mid gold
+centre -> deep gold right, applied per digit (Monkey C text is
+single-colour; colon takes the centre gold and breathes to the
+deep gold). The outer battery ring uses the same gradient family:
+deep clockwise brightening to bright, last ~28 deg fading into
+black. No grey track, no gauge ticks, no hairline.
 Gold moon phase above the logo (centre 227,382, r=20; lit
-255,214,100, dark 70,55,25), computed from date on each update
+255,226,130, dark 120,95,45), computed from date on each update
 (synodic month 29.53059 d from new moon 2000-01-06 18:14 UTC;
 waxing lit right, waning lit left; not drawn in AOD).
 v15: rounded Comfortaa Bold font everywhere (tabular-cell time so
@@ -45,9 +59,11 @@ HH:MM is truly centered. Pure black background.
 - Date `MM/DD（曜）` with hardcoded Japanese weekday kanji
   (日月火水木金土). Digits/slash in the custom font, kanji in the
   system font.
-- Huge HH:MM truly centered, gold gradient (fixed; Customize
-  dataColor no longer affects the time or the tinted data numbers).
-  The colon breathes while awake.
+- Huge HH:MM, digits hugging the centred colon with equal gaps,
+  forced 24-hour, gold gradient (fixed; Customize dataColor no
+  longer affects the time or the tinted data numbers). The colon
+  breathes while awake. Status icons (bell/alarm/bluetooth) sit
+  under the time, white active / grey+slash inactive.
 - Data rows: steps (k format: 8432 -> 8.4k) / heart rate;
   precipitation % with weather condition icon / Body Battery with
   blue arms-up figure. No temperature text anywhere.
@@ -98,7 +114,7 @@ installed and colors were changed there, the stored choice carries over.
   is simply ignored).
 - Ring gradient derives from the Customize ring color (deep =
   scaled down 55% to black, bright = scaled up 45% to white; gold
-  uses exact deep bronze (110,78,18) / bright gold (255,214,100));
+  uses exact deep (150,110,30) / bright (255,226,130));
   tip fades into black. Time gradient is fixed gold regardless of
   Customize colours. Arc is segmented (<=48 solid + 12 fade).
 - Built with Connect IQ SDK 9.3.1 + a reconstructed fenix9pro47mm

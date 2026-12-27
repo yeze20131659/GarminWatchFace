@@ -10,22 +10,31 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v17: pure-black minimalist face for Fenix 9 Pro 47mm
+// MinimalRing v18: pure-black minimalist face for Fenix 9 Pro 47mm
 // (454x454). Layout follows render_v17c.py (moon) / render_v17b.py.
+// v18: all golds brightened (deep 150,110,30 / sector+mid 232,195,80
+// / bright 255,226,130), moon dark side lightened (120,95,45) so it
+// no longer blends into the black background. Time digits hug the
+// colon with equal gaps (no tabular cells), forced 24-hour. Three
+// fixed status icons under the time (bell/alarm/bluetooth, white
+// when active, grey + slash when not). Data rows compacted
+// (y=264/326) with a fixed centre divide: left module ends x=209,
+// right module starts x=245, gap centre x=227 aligned with colon,
+// middle status icon and moon. Night weather crescent+stars kept
+// inside the icon slot. Layout follows render_v18f.py.
 // v17: bottom small rings removed; two icon+number data rows
-// (steps/HR y=245, precipitation/Body Battery y=325, numbers tinted
-// to their icon colour, each row dynamically centered). Time is a
-// strong-contrast gold gradient, bright left -> dark right (Plan B);
-// the outer battery ring uses the same gradient family (deep bronze
-// clockwise to bright gold, tip fading into black). No grey track,
-// no gauge ticks, no hairline. Gold annular-sector extensions top
-// (battery number + bolt engraved) and bottom (FENIX PRO arc
-// lettering) are one piece with the ring. Gold moon phase above the
-// logo. Comfortaa Bold, white date, tabular-cell time (colon dead
-// center, breathing), flat vivid iOS-rounded weather icons.
+// (numbers tinted to their icon colour). Time is a strong-contrast
+// gold gradient, bright left -> dark right (Plan B); the outer
+// battery ring uses the same gradient family (deep clockwise to
+// bright, tip fading into black). No grey track, no gauge ticks,
+// no hairline. Gold annular-sector extensions top (battery number
+// + bolt engraved) and bottom (FENIX PRO arc lettering) are one
+// piece with the ring. Gold moon phase above the logo. Comfortaa
+// Bold, white date, breathing colon, flat vivid iOS-rounded
+// weather icons.
 class MinimalRingView extends WatchUi.WatchFace {
 
-    const GOLD = 0xD4AF37;
+    const GOLD = 0xE8C350; // (232,195,80) v18 brightened sector/mid gold
     const GREY = 0xBEBEBE;
     const WHITE = 0xFFFFFF;
     // v14 flat vivid icon colors (preview-vivid-icons.png).
@@ -40,8 +49,8 @@ class MinimalRingView extends WatchUi.WatchFace {
     const FOG_GREY = 0xB4C8DC;    // (180,200,220)
     const RAIN_TINT = 0x96C8FF;   // (150,200,255) precipitation number
     const BB_BLUE = 0x5AAAFF;     // (90,170,255) Body Battery
-    const MOON_LIT = 0xFFD664;    // (255,214,100)
-    const MOON_DARK = 0x463719;   // (70,55,25)
+    const MOON_LIT = 0xFFE282;    // (255,226,130)
+    const MOON_DARK = 0x785F2D;   // (120,95,45)
 
     hidden var _sleep as Boolean = false;
     hidden var _bbId as Complications.Id or Null = null;
@@ -208,12 +217,12 @@ class MinimalRingView extends WatchUi.WatchFace {
     // centre) on even seconds, dark bronze on odd.
     hidden function drawColon(dc as Graphics.Dc) as Void {
         var sec = System.getClockTime().sec;
-        dc.setColor((sec % 2 == 0) ? GOLD : 0x6E4E12,
+        dc.setColor((sec % 2 == 0) ? GOLD : 0x966E1E,
                     Graphics.COLOR_TRANSPARENT);
         // Comfortaa colon ink sits ~17px below the digit ink center
         // at 128pt (measured in make_fonts metrics); shift up so the
         // colon dots straddle the digit center.
-        dc.drawText(_colonX + 2, 141,
+        dc.drawText(_colonX + 2, 134,
                     fontOr(_fontTime, Graphics.FONT_NUMBER_HOT), ":",
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
@@ -261,6 +270,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawOuterRing(dc, w, h, battery);
         drawDate(dc, w);
         drawTime(dc, w, clock);
+        drawStatusIcons(dc);
         drawDataRows(dc);
         drawMoon(dc);
         drawLogoSector(dc);
@@ -280,18 +290,18 @@ class MinimalRingView extends WatchUi.WatchFace {
     }
 
     // Strong-contrast gradient endpoints derived from the ring colour.
-    // Gold uses the preview's exact deep bronze / bright gold; other
+    // Gold uses the preview's exact deep / bright gold; other
     // Customize colours (incl. low-battery red) scale down / up.
     hidden function deepColor(color as Number) as Number {
         if (color == GOLD) {
-            return 0x6E4E12; // (110,78,18)
+            return 0x966E1E; // (150,110,30)
         }
         return lerpColor(color, 0x000000, 0.55);
     }
 
     hidden function brightColor(color as Number) as Number {
         if (color == GOLD) {
-            return 0xFFD664; // (255,214,100)
+            return 0xFFE282; // (255,226,130)
         }
         return lerpColor(color, 0xFFFFFF, 0.45);
     }
@@ -503,53 +513,52 @@ class MinimalRingView extends WatchUi.WatchFace {
         }
     }
 
+    // Forced 24-hour (v18): ignore the system is24Hour setting.
     hidden function timeString(clock as System.ClockTime) as String {
-        var hour = clock.hour;
-        if (!System.getDeviceSettings().is24Hour) {
-            hour = hour % 12;
-            if (hour == 0) {
-                hour = 12;
-            }
-        }
-        return hour.format("%02d") + ":" + clock.min.format("%02d");
+        return clock.hour.format("%02d") + ":" +
+               clock.min.format("%02d");
     }
 
-    // Time gradient (Plan B): bright gold left -> classic gold centre
-    // -> deep bronze right. Monkey C text is single-colour, so each
+    // Time gradient (Plan B): bright gold left -> mid gold centre
+    // -> deep gold right. Monkey C text is single-colour, so each
     // digit takes the gradient colour at its centre x. Fixed gold:
     // Customize dataColor no longer affects the time.
     hidden function timeGradientColor(x as Number) as Number {
         var t = x / 454.0;
         if (t < 0.5) {
-            return lerpColor(0xFFD664, GOLD, t * 2.0);
+            return lerpColor(0xFFE282, GOLD, t * 2.0);
         }
-        return lerpColor(GOLD, 0x6E4E12, (t - 0.5) * 2.0);
+        return lerpColor(GOLD, 0x966E1E, (t - 0.5) * 2.0);
     }
 
     hidden function drawTime(dc as Graphics.Dc, w as Number,
                              clock as System.ClockTime) as Void {
         var font = fontOr(_fontTime, Graphics.FONT_NUMBER_HOT);
         var text = timeString(clock);
-        // Comfortaa digits are proportional, so each digit sits in a
-        // tabular cell (width = widest digit) centered on its cell:
-        // the colon stays dead center AND the whole group is centered
-        // (preview render_preview_v15.py). Cell centers are at
-        // -1.5/-0.5/+0.5/+1.5 cells from the colon center, offset by
-        // half the colon width.
-        var cell = 0;
-        for (var i = 0; i < 10; i++) {
-            var dw = dc.getTextWidthInPixels(i.toString(), font);
-            if (dw > cell) { cell = dw; }
-        }
+        // v18: digits hug the colon with equal ~10px gaps instead of
+        // tabular cells (a narrow "1" sat far from the colon, a wide
+        // "4" close). Colon stays dead centre x=227; HH right edge
+        // and MM left edge are fixed, digit widths only move the
+        // outer digits. Time centre y=150 (moved up for status row).
         var colonW = dc.getTextWidthInPixels(":", font);
-        var pos = [-3, -1, 1, 3]; // half-cell units
+        var gap = 10;
+        var widths = [0, 0, 0, 0];
         var idx = [0, 1, 3, 4];
         for (var i = 0; i < 4; i++) {
-            var cx = w / 2 + pos[i] * cell / 2 +
-                     ((pos[i] > 0) ? colonW / 2 : -colonW / 2);
-            dc.setColor(timeGradientColor(cx),
+            widths[i] = dc.getTextWidthInPixels(
+                text.substring(idx[i], idx[i] + 1), font);
+        }
+        var centers = [0, 0, 0, 0];
+        var edge = w / 2 - colonW / 2 - gap; // HH right edge
+        centers[1] = edge - widths[1] / 2;
+        centers[0] = edge - widths[1] - 2 - widths[0] / 2;
+        edge = w / 2 + colonW / 2 + gap; // MM left edge
+        centers[2] = edge + widths[2] / 2;
+        centers[3] = edge + widths[2] + 2 + widths[3] / 2;
+        for (var i = 0; i < 4; i++) {
+            dc.setColor(timeGradientColor(centers[i]),
                         Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, 158, font,
+            dc.drawText(centers[i], 150, font,
                         text.substring(idx[i], idx[i] + 1),
                         Graphics.TEXT_JUSTIFY_CENTER |
                         Graphics.TEXT_JUSTIFY_VCENTER);
@@ -559,19 +568,103 @@ class MinimalRingView extends WatchUi.WatchFace {
         // drawColon, clip covers both positions).
         var fontH = dc.getFontHeight(font);
         _colonX = w / 2 - colonW / 2 - 2;
-        _colonY = 158 - fontH / 2 - 17;
+        _colonY = 150 - fontH / 2 - 17;
         _colonW = colonW + 4;
         _colonH = fontH + 17;
         drawColon(dc);
     }
 
-    // ---- data rows (v17: icon + number, no small rings) ---------------
+    // ---- status icons (v18) -------------------------------------------
+    // Three fixed icons under the time, y=222, spacing 40, alarm at
+    // x=227 (aligned with colon/moon). Always drawn: white when
+    // active, grey (90,90,90) with a slash when not. Geometry from
+    // render_v18f.py _bell/_alarm/_bt.
+    hidden function drawStatusIcons(dc as Graphics.Dc) as Void {
+        var notif = 0;
+        var alarms = 0;
+        var connected = false;
+        try {
+            var ds = System.getDeviceSettings();
+            var n = numOrNull(ds.notificationCount);
+            if (n != null) { notif = n; }
+            var a = numOrNull(ds.alarmCount);
+            if (a != null) { alarms = a; }
+            connected = (ds.phoneConnected == true);
+        } catch (e) {
+        }
+        drawBellIcon(dc, 187, 222, notif > 0);
+        drawAlarmIcon(dc, 227, 222, alarms > 0);
+        drawBluetoothIcon(dc, 267, 222, connected);
+    }
 
-    // One row of two icon+number groups, dynamically centered as a
-    // whole (row width from actual number widths, so digit-count
-    // changes do not shift the row off centre). Icon centres sit
-    // 28px left of their number's left edge (preview geometry);
-    // numbers are tinted to their icon colour.
+    hidden function statusColor(active as Boolean) as Number {
+        return active ? WHITE : 0x5A5A5A; // (90,90,90)
+    }
+
+    hidden function statusSlash(dc as Graphics.Dc, cx as Number,
+                                cy as Number,
+                                active as Boolean) as Void {
+        if (!active) {
+            dc.setColor(0xA0A0A0, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(3);
+            dc.drawLine(cx - 13, cy + 13, cx + 13, cy - 13);
+            dc.setPenWidth(1);
+        }
+    }
+
+    hidden function drawBellIcon(dc as Graphics.Dc, cx as Number,
+                                 cy as Number,
+                                 active as Boolean) as Void {
+        dc.setColor(statusColor(active), Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon(halfDiscPoints(cx, cy - 1, 8, true));
+        dc.fillPolygon(halfDiscPoints(cx, cy - 1, 8, false));
+        dc.fillRectangle(cx - 8, cy - 1, 16, 7);
+        dc.fillCircle(cx, cy + 9, 3);
+        dc.fillCircle(cx, cy - 10, 2);
+        statusSlash(dc, cx, cy, active);
+    }
+
+    hidden function drawAlarmIcon(dc as Graphics.Dc, cx as Number,
+                                  cy as Number,
+                                  active as Boolean) as Void {
+        var col = statusColor(active);
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        dc.drawCircle(cx, cy + 1, 9);
+        dc.drawLine(cx, cy + 1, cx, cy - 6);
+        dc.drawLine(cx, cy + 1, cx + 5, cy + 3);
+        dc.drawLine(cx - 11, cy - 12, cx - 6, cy - 8);
+        dc.drawLine(cx + 11, cy - 12, cx + 6, cy - 8);
+        dc.setPenWidth(1);
+        statusSlash(dc, cx, cy, active);
+    }
+
+    hidden function drawBluetoothIcon(dc as Graphics.Dc, cx as Number,
+                                      cy as Number,
+                                      active as Boolean) as Void {
+        dc.setColor(statusColor(active), Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        var pts = [[cx, cy - 11], [cx + 7, cy - 4], [cx, cy + 2],
+                   [cx + 7, cy + 8], [cx, cy + 11], [cx, cy - 11]];
+        for (var i = 0; i < 5; i++) {
+            dc.drawLine(pts[i][0], pts[i][1],
+                        pts[i + 1][0], pts[i + 1][1]);
+        }
+        dc.drawLine(cx - 6, cy - 5, cx + 6, cy + 7);
+        dc.drawLine(cx - 6, cy + 7, cx + 6, cy - 5);
+        dc.setPenWidth(1);
+        statusSlash(dc, cx, cy, active);
+    }
+
+    // ---- data rows (v17 icon+number; v18 fixed centre divide) ------
+
+    // Two icon+number modules per row with a fixed centre divide
+    // (v18): the left module's number right-aligns ending at x=209,
+    // the right module starts at x=245 (icon centre 259, number
+    // x=287), so the inter-module gap centres on x=227 aligned with
+    // colon / middle status icon / moon regardless of digit widths;
+    // the left icon follows its number. Icon centres sit 28px left
+    // of their number's left edge; numbers tinted to icon colour.
     hidden function drawDataRows(dc as Graphics.Dc) as Void {
         var font = fontOr(_fontData, Graphics.FONT_MEDIUM);
 
@@ -611,38 +704,29 @@ class MinimalRingView extends WatchUi.WatchFace {
             bbText = bb.toString();
         }
 
-        // Row 1 (y=245): steps / heart rate.
+        // Row 1 (y=264): steps / heart rate.
         var sw = dc.getTextWidthInPixels(steps, font);
-        var hw = dc.getTextWidthInPixels(hrText, font);
-        var rowW = 28 + sw + 36 + 28 + hw;
-        var iconX = 227 - rowW / 2 + 14;
-        drawStepsIcon(dc, iconX, 241, STEP_GREEN);
+        drawStepsIcon(dc, 209 - sw - 28, 260, STEP_GREEN);
         dc.setColor(STEP_GREEN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(iconX + 28, 245, font, steps,
-                    Graphics.TEXT_JUSTIFY_LEFT |
+        dc.drawText(209, 264, font, steps,
+                    Graphics.TEXT_JUSTIFY_RIGHT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
-        var hrIconX = iconX + 28 + sw + 36;
-        drawHeartIcon(dc, hrIconX, 245, HEART_RED);
+        drawHeartIcon(dc, 259, 264, HEART_RED);
         dc.setColor(HEART_RED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(hrIconX + 28, 245, font, hrText,
+        dc.drawText(287, 264, font, hrText,
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // Row 2 (y=325): precipitation / Body Battery. Weather icon
-        // geometry is centred ~6px above its row in the preview.
+        // Row 2 (y=326): precipitation / Body Battery.
         var rw = dc.getTextWidthInPixels(rainText, font);
-        var bw = dc.getTextWidthInPixels(bbText, font);
-        rowW = 28 + rw + 36 + 28 + bw;
-        iconX = 227 - rowW / 2 + 14;
-        drawConditionIcon(dc, iconX, 319, cond);
+        drawConditionIcon(dc, 209 - rw - 28, 326, cond);
         dc.setColor(RAIN_TINT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(iconX + 28, 325, font, rainText,
-                    Graphics.TEXT_JUSTIFY_LEFT |
+        dc.drawText(209, 326, font, rainText,
+                    Graphics.TEXT_JUSTIFY_RIGHT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
-        var bbIconX = iconX + 28 + rw + 36;
-        drawBodyBatteryIcon(dc, bbIconX, 325);
+        drawBodyBatteryIcon(dc, 259, 326);
         dc.setColor(BB_BLUE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(bbIconX + 28, 325, font, bbText,
+        dc.drawText(287, 326, font, bbText,
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -912,13 +996,16 @@ class MinimalRingView extends WatchUi.WatchFace {
             }
         } else if (isClear) {
             if (isNight()) {
-                // Pale-yellow crescent + white sparkle stars.
+                // Pale-yellow crescent + white sparkle stars, kept
+                // inside the icon slot (v18, render_v18f.py): visual
+                // centre on the icon column, stars end by cx+18 so
+                // they do not reach the number at cx+28.
                 dc.setColor(0xFAE6A0, Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(cx - 2, cy, 12);
+                dc.fillEllipse(cx - 1, cy, 15, 16);
                 dc.setColor(Graphics.COLOR_BLACK,
                             Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(cx + 4, cy - 3, 11);
-                var stars = [[13, -10], [18, 1], [10, 9]];
+                dc.fillEllipse(cx + 8, cy - 3, 12, 16);
+                var stars = [[12, -11], [15, 2], [9, 12]];
                 for (var i = 0; i < 3; i++) {
                     var sx = cx + stars[i][0];
                     var sy = cy + stars[i][1];

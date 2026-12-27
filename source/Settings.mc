@@ -12,7 +12,7 @@ module Settings {
                          "Cyan", "Yellow", "Orange", "Red", "Gold"];
     const COLOR_VALUES = [0xFFFFFF, 0xBEBEBE, 0x00C853, 0x2979FF,
                           0x00E5FF, 0xFFD600, 0xFF6D00, 0xFF1744,
-                          0xD4AF37];
+                          0xE8C350];
 
     function colorIndex(key as String) as Number {
         return colorIndexOr(key, 0);
