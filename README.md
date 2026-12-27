@@ -1,6 +1,21 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v32)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v33)
 
-v32: sector gradient slices densified 16 -> 64 per sector
+v33: EMERGENCY revert of v32 sector glyphs. On device v32 was
+completely broken: top/bottom gold sectors gone (only outline
+boxes), FENIX lettering invisible (only PRO showed). Cropped
+glyphs + PUA ids + offsets do not work on device (fonts.xml
+filter also still listed only the v31 glyphs). Back to the v31
+mechanism that worked: whole 196x56 canvas glyphs, ordinary
+printable-ASCII ids, xoffset/yoffset 0, fixed origin (129,0) /
+(129,398). Only densification kept: 64 slices/sector, split
+across two fonts sharing one character set (SectorFontTop =
+64 top slices + 16 black inset slices, SectorFontBottom = 64
+bottom slices) because 144 glyphs exceed one printable-ASCII
+set. fonts.xml filters list exactly the glyphs used. Offline
+composite bboxes match v31 (top x163..290, bottom x129..324).
+
+v32 (BROKEN on device, superseded by v33): sector gradient
+slices densified 16 -> 64 per sector
 (user: bottom plaque gradient looked like colour blocks patched
 together, time gradient fine). 16 flat setColor slices stepped
 ~3.25 deg / ~12px per colour on the 52-degree plaque; 64 slices

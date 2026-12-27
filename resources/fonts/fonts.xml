@@ -8,8 +8,9 @@
          IconFont: B=bell A=alarm T=bluetooth S=inactive slash
          E=person-battery frame R=recovery circular arrow
          F=steps H=heart G=battery frame I-X=weather layers
-         SectorFont: a-p top sector slices A-P bottom slices
-         q-z0-5 black inset slices (make_sectors.py)
+         SectorFontTop/Bottom: 64 sector slices each plus
+         16 black inset slices in Top (make_sectors.py);
+         filter must list exactly the glyphs used
          (make_icons.py), drawn via setColor. -->
     <fonts>
         <font id="Audio98" filename="Audio98.fnt" filter="0123456789:%kh.-/" antialias="true" />
@@ -18,6 +19,7 @@
         <font id="Audio24" filename="Audio24.fnt" filter="0123456789:%kh.-/" antialias="true" />
         <font id="LogoFont" filename="LogoFont.fnt" filter="FP" antialias="true" />
         <font id="IconFont" filename="IconFont.fnt" filter="BATESRFHGJKLMNOPQUVWX" antialias="true" />
-        <font id="SectorFont" filename="SectorFont.fnt" filter="abcdefghijklmnopABCDEFGHIJKLMNOPqrstuvwxyz012345" antialias="true" />
+        <font id="SectorFontTop" filename="SectorFontTop.fnt" filter="!#$%'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrst" antialias="true" />
+        <font id="SectorFontBottom" filename="SectorFontBottom.fnt" filter="!#$%'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcd" antialias="true" />
     </fonts>
 </resources>

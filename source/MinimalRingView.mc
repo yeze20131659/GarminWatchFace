@@ -10,9 +10,12 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v32: sector gradient slices 16 -> 64/sector
-// (user: bottom plaque gradient looked like colour blocks;
-// ~3px slices, colour step <= ~3/255, cropped glyph atlas).
+// MinimalRing v33: emergency revert of v32 sector glyphs.
+// v32 cropped/PUA/offset glyphs vanished on device (sectors
+// gone, outline boxes, FENIX invisible). Back to v31 whole-
+// canvas glyphs, ordinary ASCII ids, fixed origin; only the
+// slice count stays densified 16 -> 64/sector (two fonts,
+// SectorFontTop/Bottom, sharing one character set).
 // v31: bottom gold plaque widened
 // 251..289 -> 244..296 deg so FENIX PRO clears the edges
 // (SectorFont regenerated, canvas 196x56); ticks moved out.
@@ -104,7 +107,8 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _fontBatt as Graphics.FontType or Null = null;
     hidden var _logo as Graphics.FontType or Null = null;
     hidden var _iconFont as Graphics.FontType or Null = null;
-    hidden var _sectorFont as Graphics.FontType or Null = null;
+    hidden var _sectorTop as Graphics.FontType or Null = null;
+    hidden var _sectorBottom as Graphics.FontType or Null = null;
 
     // Colon clip region for the breathing-colon partial update.
     hidden var _colonX as Number = 0;
@@ -162,9 +166,13 @@ class MinimalRingView extends WatchUi.WatchFace {
                 as FontResource;
         } catch (e) { _iconFont = null; }
         try {
-            _sectorFont = WatchUi.loadResource($.Rez.Fonts.SectorFont)
+            _sectorTop = WatchUi.loadResource($.Rez.Fonts.SectorFontTop)
                 as FontResource;
-        } catch (e) { _sectorFont = null; }
+        } catch (e) { _sectorTop = null; }
+        try {
+            _sectorBottom = WatchUi.loadResource(
+                $.Rez.Fonts.SectorFontBottom) as FontResource;
+        } catch (e) { _sectorBottom = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -532,15 +540,15 @@ class MinimalRingView extends WatchUi.WatchFace {
             (deg0 < 180) ? deg1 : deg0, color);
         var seamDeep = ringSeamColor(
             (deg0 < 180) ? deg0 : deg1, color);
-        if (_sectorFont != null) {
-            // v30 AA coverage slices, v32 densified 16 -> 64
-            // slices/sector (make_sectors.py, PUA glyph ids
-            // U+E000 top / U+E100 bottom, cropped glyphs with
-            // offsets in a 196x56 canvas). 16 flat-colour slices
-            // banded visibly on the 52-degree bottom plaque;
-            // 64 slices are ~3px wide with <= ~3/255 colour
-            // steps. Same gradient colour per slice centre.
-            var base = (deg0 < 180) ? 0xE000 : 0xE100;
+        var sectorFont = (deg0 < 180) ? _sectorTop : _sectorBottom;
+        if (sectorFont != null) {
+            // v31 mechanism (whole-canvas AA coverage slices,
+            // ordinary ASCII ids, fixed origin), densified to
+            // 64 slices/sector in v33. Same gradient colour per
+            // slice centre. Character set shared by both fonts
+            // (make_sectors.py); fonts.xml filter lists exactly
+            // these glyphs.
+            var chars = "!#$%'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcd";
             var oy = (deg0 < 180) ? 0 : 398;
             for (var i = 0; i < 64; i++) {
                 var f = (i + 0.5) / 64.0;
@@ -548,8 +556,8 @@ class MinimalRingView extends WatchUi.WatchFace {
                 dc.setColor(sectorGradientColor(u, seamBright, bright,
                                                 mid, deep, seamDeep),
                             Graphics.COLOR_TRANSPARENT);
-                dc.drawText(129, oy, _sectorFont,
-                            (base + i).toChar().toString(),
+                dc.drawText(129, oy, sectorFont,
+                            chars.substring(i, i + 1),
                             Graphics.TEXT_JUSTIFY_LEFT);
             }
             return;
@@ -610,11 +618,11 @@ class MinimalRingView extends WatchUi.WatchFace {
         // r 198..218) inside the gold 74..106 / r194..222, so a
         // uniform gold rim shows all around -- not a rectangle.
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        if (_sectorFont != null) {
-            // v30 AA coverage slices, same inset geometry.
-            var insetChars = "qrstuvwxyz012345";
+        if (_sectorTop != null) {
+            // AA coverage slices, same inset geometry.
+            var insetChars = "efghijklmnopqrst";
             for (var i = 0; i < 16; i++) {
-                dc.drawText(129, 0, _sectorFont,
+                dc.drawText(129, 0, _sectorTop,
                             insetChars.substring(i, i + 1),
                             Graphics.TEXT_JUSTIFY_LEFT);
             }
