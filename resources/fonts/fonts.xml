@@ -4,12 +4,16 @@
          antialias="true" is REQUIRED: without it the converter
          quantizes to 1-bit and edges are jagged on device.
          LogoFont: F=FENIX part, P=PRO part of arc lettering
-         (make_logo.py), drawn black/white via setColor. -->
+         (make_logo.py), drawn black/white via setColor.
+         IconFont: B=bell A=alarm T=bluetooth S=inactive slash
+         E=person-battery frame (make_icons.py), drawn via
+         setColor; code-drawn shapes had jagged edges. -->
     <fonts>
         <font id="Comfort128" filename="Comfort128.fnt" filter="0123456789:%k.-/" antialias="true" />
         <font id="Comfort40" filename="Comfort40.fnt" filter="0123456789:%k.-/" antialias="true" />
         <font id="Comfort30" filename="Comfort30.fnt" filter="0123456789:%k.-/" antialias="true" />
         <font id="Comfort22" filename="Comfort22.fnt" filter="0123456789:%k.-/" antialias="true" />
     <font id="LogoFont" filename="LogoFont.fnt" filter="FP" antialias="true" />
+        <font id="IconFont" filename="IconFont.fnt" filter="BATES" antialias="true" />
     </fonts>
 </resources>

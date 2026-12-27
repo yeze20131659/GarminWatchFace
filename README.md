@@ -1,7 +1,16 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v18)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v19)
 
 Custom Connect IQ watch face matching `preview-minimalring-v18f.png`
 (render script: `render_v18f.py`, 454x454 layout coordinates).
+v19: Body Battery icon is a person-battery (round head + rounded
+battery body; fill height maps BB 5-100, empty when null) instead
+of the arms-up figure, which was too small to read. Status icons
+(bell/alarm/bluetooth + inactive slash) and the person-battery
+frame are anti-aliased bitmap-font glyphs (IconFont,
+`make_icons.py`: B/A/T/S/E, cell 32x48, drawn via setColor white
+active / grey inactive / blue BB) instead of code-drawn shapes,
+whose edges were jagged on device. Steps/heart/weather icons are
+still code-drawn.
 v18: all golds brightened (gradient deep 150,110,30 -> sector/mid
 232,195,80 -> bright 255,226,130; Customize Gold palette value is
 now 232,195,80); moon dark side lightened to 120,95,45 so it no
@@ -44,8 +53,7 @@ r=194) engraved with FENIX PRO arc lettering in Michroma
 (stroke-boldened, PRO bolder; FENIX black, PRO white). Since
 Monkey C cannot rotate text, `make_logo.py` pre-renders the
 lettering as an anti-aliased bitmap FONT (glyph F = FENIX part,
-P = PRO part) drawn via setColor. Body Battery icon is the blue
-arms-up figure. Sectors follow the Customize ring color (top also
+P = PRO part) drawn via setColor. Sectors follow the Customize ring color (top also
 follows low-battery red); engraved glyphs stay black/white.
 Flat vivid iOS-rounded weather icons (wide flat clouds, capsule
 rain/fog/sun-ray lines, big snowflake for snow; moon at night when
@@ -66,13 +74,15 @@ HH:MM is truly centered. Pure black background.
   under the time, white active / grey+slash inactive.
 - Data rows: steps (k format: 8432 -> 8.4k) / heart rate;
   precipitation % with weather condition icon / Body Battery with
-  blue arms-up figure. No temperature text anywhere.
+  blue person-battery icon (fill height = BB value). No
+  temperature text anywhere.
 
 Font: Comfortaa Bold (OFL, `fonts/Comfortaa.ttf`, variable font
 instanced at weight 700 in the generator) embedded as Connect IQ
 bitmap fonts for digits/symbols at sizes 128/40/30/22.
-Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`)
-and `python3 make_logo.py` (arc lettering font). Font atlases are
+Regenerate with `python3 make_fonts.py` (writes `resources/fonts/`),
+`python3 make_logo.py` (arc lettering font) and
+`python3 make_icons.py` (status / person-battery icon font). Font atlases are
 RGBA with coverage in all four channels, rendered 2x and
 downscaled; `fonts.xml` sets antialias="true" on every font --
 without it the resource compiler quantizes glyphs to 1-bit and

@@ -10,8 +10,13 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v18: pure-black minimalist face for Fenix 9 Pro 47mm
+// MinimalRing v19: pure-black minimalist face for Fenix 9 Pro 47mm
 // (454x454). Layout follows render_v17c.py (moon) / render_v17b.py.
+// v19: Body Battery icon is a person-battery (round head + rounded
+// battery body, fill height follows the BB value); status icons
+// and the person-battery frame are anti-aliased bitmap-font glyphs
+// (IconFont, make_icons.py) instead of code-drawn shapes, whose
+// edges were jagged on device.
 // v18: all golds brightened (deep 150,110,30 / sector+mid 232,195,80
 // / bright 255,226,130), moon dark side lightened (120,95,45) so it
 // no longer blends into the black background. Time digits hug the
@@ -64,6 +69,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _fontDate as Graphics.FontType or Null = null;
     hidden var _fontBatt as Graphics.FontType or Null = null;
     hidden var _logo as Graphics.FontType or Null = null;
+    hidden var _iconFont as Graphics.FontType or Null = null;
 
     // Colon clip region for the breathing-colon partial update.
     hidden var _colonX as Number = 0;
@@ -110,6 +116,10 @@ class MinimalRingView extends WatchUi.WatchFace {
             _logo = WatchUi.loadResource($.Rez.Fonts.LogoFont)
                 as FontResource;
         } catch (e) { _logo = null; }
+        try {
+            _iconFont = WatchUi.loadResource($.Rez.Fonts.IconFont)
+                as FontResource;
+        } catch (e) { _iconFont = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -574,11 +584,13 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawColon(dc);
     }
 
-    // ---- status icons (v18) -------------------------------------------
+    // ---- status icons (v18; v19 anti-aliased glyphs) --------------
     // Three fixed icons under the time, y=222, spacing 40, alarm at
     // x=227 (aligned with colon/moon). Always drawn: white when
-    // active, grey (90,90,90) with a slash when not. Geometry from
-    // render_v18f.py _bell/_alarm/_bt.
+    // active, grey (90,90,90) with a light-grey slash when not.
+    // Glyphs from IconFont (make_icons.py; B=bell A=alarm
+    // T=bluetooth S=slash), cell 32x48 with icon centre at (16,24),
+    // drawn at (cx-16, cy-24). Code-drawn shapes were jagged.
     hidden function drawStatusIcons(dc as Graphics.Dc) as Void {
         var notif = 0;
         var alarms = 0;
@@ -592,68 +604,26 @@ class MinimalRingView extends WatchUi.WatchFace {
             connected = (ds.phoneConnected == true);
         } catch (e) {
         }
-        drawBellIcon(dc, 187, 222, notif > 0);
-        drawAlarmIcon(dc, 227, 222, alarms > 0);
-        drawBluetoothIcon(dc, 267, 222, connected);
+        drawStatusIcon(dc, 187, 222, "B", notif > 0);
+        drawStatusIcon(dc, 227, 222, "A", alarms > 0);
+        drawStatusIcon(dc, 267, 222, "T", connected);
     }
 
-    hidden function statusColor(active as Boolean) as Number {
-        return active ? WHITE : 0x5A5A5A; // (90,90,90)
-    }
-
-    hidden function statusSlash(dc as Graphics.Dc, cx as Number,
-                                cy as Number,
-                                active as Boolean) as Void {
+    hidden function drawStatusIcon(dc as Graphics.Dc, cx as Number,
+                                   cy as Number, glyph as String,
+                                   active as Boolean) as Void {
+        if (_iconFont == null) {
+            return;
+        }
+        dc.setColor(active ? WHITE : 0x5A5A5A, // (90,90,90)
+                    Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 16, cy - 24, _iconFont, glyph,
+                    Graphics.TEXT_JUSTIFY_LEFT);
         if (!active) {
             dc.setColor(0xA0A0A0, Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(3);
-            dc.drawLine(cx - 13, cy + 13, cx + 13, cy - 13);
-            dc.setPenWidth(1);
+            dc.drawText(cx - 16, cy - 24, _iconFont, "S",
+                        Graphics.TEXT_JUSTIFY_LEFT);
         }
-    }
-
-    hidden function drawBellIcon(dc as Graphics.Dc, cx as Number,
-                                 cy as Number,
-                                 active as Boolean) as Void {
-        dc.setColor(statusColor(active), Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(halfDiscPoints(cx, cy - 1, 8, true));
-        dc.fillPolygon(halfDiscPoints(cx, cy - 1, 8, false));
-        dc.fillRectangle(cx - 8, cy - 1, 16, 7);
-        dc.fillCircle(cx, cy + 9, 3);
-        dc.fillCircle(cx, cy - 10, 2);
-        statusSlash(dc, cx, cy, active);
-    }
-
-    hidden function drawAlarmIcon(dc as Graphics.Dc, cx as Number,
-                                  cy as Number,
-                                  active as Boolean) as Void {
-        var col = statusColor(active);
-        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
-        dc.drawCircle(cx, cy + 1, 9);
-        dc.drawLine(cx, cy + 1, cx, cy - 6);
-        dc.drawLine(cx, cy + 1, cx + 5, cy + 3);
-        dc.drawLine(cx - 11, cy - 12, cx - 6, cy - 8);
-        dc.drawLine(cx + 11, cy - 12, cx + 6, cy - 8);
-        dc.setPenWidth(1);
-        statusSlash(dc, cx, cy, active);
-    }
-
-    hidden function drawBluetoothIcon(dc as Graphics.Dc, cx as Number,
-                                      cy as Number,
-                                      active as Boolean) as Void {
-        dc.setColor(statusColor(active), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
-        var pts = [[cx, cy - 11], [cx + 7, cy - 4], [cx, cy + 2],
-                   [cx + 7, cy + 8], [cx, cy + 11], [cx, cy - 11]];
-        for (var i = 0; i < 5; i++) {
-            dc.drawLine(pts[i][0], pts[i][1],
-                        pts[i + 1][0], pts[i + 1][1]);
-        }
-        dc.drawLine(cx - 6, cy - 5, cx + 6, cy + 7);
-        dc.drawLine(cx - 6, cy + 7, cx + 6, cy - 5);
-        dc.setPenWidth(1);
-        statusSlash(dc, cx, cy, active);
     }
 
     // ---- data rows (v17 icon+number; v18 fixed centre divide) ------
@@ -1055,21 +1025,34 @@ class MinimalRingView extends WatchUi.WatchFace {
                         [cx, cy + 14]]);
     }
 
-    // Body Battery: blue arms-up figure (render_preview_v16.py):
-    // head circle, trapezoid torso, raised arms with round hands.
+    // Body Battery: blue person-battery (v19,
+    // preview-figure-abstract.png): round head + rounded battery
+    // body frame as an anti-aliased IconFont glyph ("E", cell
+    // 32x48, centre (16,24)); the charge fill is a rounded
+    // rectangle inside the frame (x cx-6 w12, bottom cy+19, max
+    // height 24) whose height maps BB 5..100 -> 0..24, empty when
+    // the value is null.
     hidden function drawBodyBatteryIcon(dc as Graphics.Dc,
                                         cx as Number,
                                         cy as Number) as Void {
+        if (_iconFont == null) {
+            return;
+        }
         dc.setColor(BB_BLUE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy - 13, 6);
-        dc.fillPolygon([[cx - 8, cy - 5], [cx + 8, cy - 5],
-                        [cx + 10, cy + 19], [cx - 10, cy + 19]]);
-        dc.setPenWidth(7);
-        dc.drawLine(cx - 6, cy - 4, cx - 15, cy - 17);
-        dc.drawLine(cx + 6, cy - 4, cx + 15, cy - 17);
-        dc.setPenWidth(1);
-        dc.fillCircle(cx - 15, cy - 17, 4);
-        dc.fillCircle(cx + 15, cy - 17, 4);
+        dc.drawText(cx - 16, cy - 24, _iconFont, "E",
+                    Graphics.TEXT_JUSTIFY_LEFT);
+        var frac = 0.0;
+        if (_bodyBattery != null) {
+            frac = (_bodyBattery - 5) / 95.0;
+            if (frac < 0.0) { frac = 0.0; }
+            if (frac > 1.0) { frac = 1.0; }
+        }
+        var fh = (frac * 24.0 + 0.5).toNumber();
+        if (fh > 0) {
+            var r = fh / 2;
+            if (r > 3) { r = 3; }
+            dc.fillRoundedRectangle(cx - 6, cy + 19 - fh, 12, fh, r);
+        }
     }
 
     // Low-power / AOD: dim time + date shifted each minute for burn-in
