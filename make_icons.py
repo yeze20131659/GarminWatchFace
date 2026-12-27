@@ -113,8 +113,28 @@ def recovery():
     return img
 
 
+def steps():
+    img, d = canvas()
+    # two shoe prints, same geometry as old code-drawn icon
+    d.ellipse([(CX - 12) * S, (CY - 17) * S, (CX - 2) * S, (CY + 1) * S], fill=255)
+    d.ellipse([(CX - 11) * S, (CY + 5) * S, (CX - 3) * S, (CY + 13) * S], fill=255)
+    d.ellipse([(CX + 2) * S, (CY - 11) * S, (CX + 12) * S, (CY + 7) * S], fill=255)
+    d.ellipse([(CX + 3) * S, (CY + 11) * S, (CX + 11) * S, (CY + 19) * S], fill=255)
+    return img
+
+
+def heart():
+    img, d = canvas()
+    d.ellipse([(CX - 13) * S, (CY - 11) * S, (CX + 1) * S, (CY + 3) * S], fill=255)
+    d.ellipse([(CX - 1) * S, (CY - 11) * S, (CX + 13) * S, (CY + 3) * S], fill=255)
+    d.polygon([((CX - 12) * S, (CY - 2) * S), ((CX + 12) * S, (CY - 2) * S),
+               (CX * S, (CY + 14) * S)], fill=255)
+    return img
+
+
 GLYPHS = [("B", bell), ("A", alarm), ("T", bluetooth),
-          ("S", slash), ("E", person_battery), ("R", recovery)]
+          ("S", slash), ("E", person_battery), ("R", recovery),
+          ("F", steps), ("H", heart)]
 
 atlas = Image.new("RGBA", (len(GLYPHS) * (W + 2) - 2, H), (0, 0, 0, 0))
 placed = []

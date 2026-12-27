@@ -1,5 +1,17 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v24)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v25)
 
+v25: device-photo fixes. All dividers (status, date sides, data
+rows) are 2px gold gradient-fade lines (bright centre, fading to
+black at both ends, 24 segments) replacing thin dark 1px rules;
+data-row divider x positions are computed from the actual module
+bounds each update, so they never cross an icon/digit (checked
+12.3k / 175 / 100h / 100% extremes). Top sector widened to
+74-106 deg with a black rounded battery slot (x178-276, y7-31);
+battery icon (outline+fill+nub, green/yellow<30/red<15) and white
+number centred as one group inside it. Font atlases regenerated
+at 4x supersampling; steps/heart icons are now anti-aliased
+IconFont glyphs (F/H); metallic time uses 18 thin slices with a
+gentler highlight (no white blow-out).
 v24: black-gold refinement matching the user's reference image.
 All digits Audiowide (Audio98 time / Audio34 data / Audio30 date /
 Audio24 battery; slashed zero kept). Status row (bell/alarm/

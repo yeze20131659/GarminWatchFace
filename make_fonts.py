@@ -4,7 +4,7 @@ fonts/Audiowide.ttf (Audiowide, OFL) for the glyphs the face
 uses. BMFont text format, matching the SDK Analog sample.
 
 Atlas PNGs are RGBA with glyph coverage in ALL four channels
-(R=G=B=A=coverage), rendered at 2x and downscaled. Per SDK docs
+(R=G=B=A=coverage), rendered at 4x and downscaled. Per SDK docs
 the font converter defaults to 1-bit fonts; fonts.xml must set
 antialias="true" or edges are jagged on device (v15 bug). Coverage
 only in alpha is also ignored by monkeyc (reads colour channels).
@@ -26,7 +26,7 @@ TTF = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 PAD = 2
 
 
-SS = 2  # supersampling factor
+SS = 4  # supersampling factor (v25: 2x looked soft on device)
 
 
 def render_glyph(font, font_ss, ch):

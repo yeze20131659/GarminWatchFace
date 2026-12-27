@@ -7,6 +7,7 @@
          (make_logo.py), drawn black/white via setColor.
          IconFont: B=bell A=alarm T=bluetooth S=inactive slash
          E=person-battery frame R=recovery circular arrow
+         F=steps H=heart
          (make_icons.py), drawn via setColor. -->
     <fonts>
         <font id="Audio98" filename="Audio98.fnt" filter="0123456789:%kh.-/" antialias="true" />
@@ -14,6 +15,6 @@
         <font id="Audio30" filename="Audio30.fnt" filter="0123456789:%kh.-/" antialias="true" />
         <font id="Audio24" filename="Audio24.fnt" filter="0123456789:%kh.-/" antialias="true" />
         <font id="LogoFont" filename="LogoFont.fnt" filter="FP" antialias="true" />
-        <font id="IconFont" filename="IconFont.fnt" filter="BATESR" antialias="true" />
+        <font id="IconFont" filename="IconFont.fnt" filter="BATESRFH" antialias="true" />
     </fonts>
 </resources>
