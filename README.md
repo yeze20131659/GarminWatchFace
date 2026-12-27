@@ -1,4 +1,31 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v29)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v30)
+
+v30: full-component resolution / jagged-edge audit (user: logo
+frame and battery gold frame have burrs, is resolution low?).
+Root cause is NOT resolution: the panel is 454x454 and every
+bitmap font atlas already carries true anti-aliased coverage
+(251-256 distinct coverage levels, RGBA all channels,
+antialias="true", 4x fonts / 8x icons+logo). The burrs were
+code-drawn Dc shapes, which have NO anti-aliasing in Connect IQ.
+
+| component | was AA? | v30 fix |
+|---|---|---|
+| top/bottom gold sectors | no (fillPolygon slices) | SectorFont: 16 pre-rendered coverage slices/sector (make_sectors.py, 8x), setColor per slice keeps Customize + v29 seam-anchored gradient |
+| black battery inset | no (2deg polygons) | SectorFont coverage slices, same geometry |
+| outer ring arc | no (drawArc pen3) | 1px feather arcs r+-2 in segment colour blended 50% to black |
+| battery icon frame | no (rounded rect) | IconFont glyph G coverage outline+nub; fill stays code rect (straight edges inside frame) |
+| dividers | axis-aligned, 24 colour steps | 40 steps, smoother fade |
+| time digits | yes (Audio98 4x) | metallic slices 18x4px -> 36x2px, less banding |
+| date digits / kanji | yes / system font | unchanged (verified) |
+| data numbers | yes (Audio34 4x) | unchanged (verified) |
+| status/steps/heart/recovery/person-battery icons | yes (IconFont 8x) | unchanged (verified); BB fill rect straight-edged inside AA frame |
+| weather icons | no (ellipses/capsules/polygons) | IconFont coverage layers I-X (64x56 cell), same geometry/colours |
+| moon phase | no (disc/ellipse/polygon) | 1px mid-gold feather outline r and r+1 |
+| FENIX PRO lettering | yes (LogoFont 8x) | unchanged; flanking ticks feathered (dark under-stroke + gold centre) |
+| AOD time/date | system fonts | unchanged |
+
+Polygon/code fallbacks kept if a font resource fails to load.
+
 
 v29: sector/ring joins softened (user: seam too hard). Sector
 gradient endpoints are anchored to the ring gradient colour at

@@ -10,7 +10,10 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v29: sector gradient endpoints anchored to the ring
+// MinimalRing v30: full-component AA audit -- sectors/black
+// inset/battery frame/weather as pre-rendered coverage glyphs,
+// ring+moon feathered edges, finer divider/metal steps.
+// v29: sector gradient endpoints anchored to the ring
 // colour at each seam, smooth multi-stop blend inside (deep/bright
 // halves kept), so sector/ring joins have no hard colour step.
 // v28: sector gradients span each sector's own angle range. v27:
@@ -95,6 +98,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _fontBatt as Graphics.FontType or Null = null;
     hidden var _logo as Graphics.FontType or Null = null;
     hidden var _iconFont as Graphics.FontType or Null = null;
+    hidden var _sectorFont as Graphics.FontType or Null = null;
 
     // Colon clip region for the breathing-colon partial update.
     hidden var _colonX as Number = 0;
@@ -151,6 +155,10 @@ class MinimalRingView extends WatchUi.WatchFace {
             _iconFont = WatchUi.loadResource($.Rez.Fonts.IconFont)
                 as FontResource;
         } catch (e) { _iconFont = null; }
+        try {
+            _sectorFont = WatchUi.loadResource($.Rez.Fonts.SectorFont)
+                as FontResource;
+        } catch (e) { _sectorFont = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -341,7 +349,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawFadeLine(dc as Graphics.Dc, x1 as Number,
                                  y1 as Number, x2 as Number,
                                  y2 as Number) as Void {
-        var segs = 24;
+        var segs = 40;
         dc.setPenWidth(3);
         for (var i = 0; i < segs; i++) {
             var t0 = i.toFloat() / segs;
@@ -380,6 +388,24 @@ class MinimalRingView extends WatchUi.WatchFace {
     // bright colour, last ~28 degrees fading into black at the tip.
     // Angles: 0 deg = 3 o'clock, 90 deg = 12 o'clock, clockwise sweep.
     // Segmented drawing: <=48 solid + 12 fade segments per ring.
+    // Pseudo-AA for the code-drawn ring arc (v30): Dc shapes have
+    // no anti-aliasing, so the 3px arc's inner/outer edges stair-
+    // stepped. 1px arcs just outside/inside in the segment colour
+    // blended halfway to black soften both edges.
+    hidden function drawArcFeather(dc as Graphics.Dc, cx as Number,
+                                   cy as Number, r as Number,
+                                   a0 as Float, a1 as Float,
+                                   col as Number) as Void {
+        dc.setPenWidth(1);
+        dc.setColor(lerpColor(col, 0x000000, 0.5),
+                    Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(cx, cy, r + 2, Graphics.ARC_CLOCKWISE,
+                   a0.toNumber(), a1.toNumber());
+        dc.drawArc(cx, cy, r - 2, Graphics.ARC_CLOCKWISE,
+                   a0.toNumber(), a1.toNumber());
+        dc.setPenWidth(3);
+    }
+
     hidden function drawRingArc(dc as Graphics.Dc, cx as Number,
                                 cy as Number, r as Number,
                                 penWidth as Number, startDeg as Number,
@@ -399,11 +425,12 @@ class MinimalRingView extends WatchUi.WatchFace {
                 for (var i = 0; i < steps; i++) {
                     var a0 = startDeg - solidDeg * i / steps;
                     var a1 = startDeg - solidDeg * (i + 1) / steps - 0.7;
-                    dc.setColor(lerpColor(deep, bright,
-                                          i.toFloat() / steps),
-                                Graphics.COLOR_TRANSPARENT);
+                    var segCol = lerpColor(deep, bright,
+                                           i.toFloat() / steps);
+                    dc.setColor(segCol, Graphics.COLOR_TRANSPARENT);
                     dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE,
                                a0.toNumber(), a1.toNumber());
+                    drawArcFeather(dc, cx, cy, r, a0, a1, segCol);
                 }
             }
             var fadeSteps = 12;
@@ -411,11 +438,12 @@ class MinimalRingView extends WatchUi.WatchFace {
             for (var i = 0; i < fadeSteps; i++) {
                 var a0 = fadeStart - fadeDeg * i / fadeSteps;
                 var a1 = fadeStart - fadeDeg * (i + 1) / fadeSteps - 0.7;
-                dc.setColor(lerpColor(bright, 0x000000,
-                                      i.toFloat() / fadeSteps),
-                            Graphics.COLOR_TRANSPARENT);
+                var fadeCol = lerpColor(bright, 0x000000,
+                                        i.toFloat() / fadeSteps);
+                dc.setColor(fadeCol, Graphics.COLOR_TRANSPARENT);
                 dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE,
                            a0.toNumber(), a1.toNumber());
+                drawArcFeather(dc, cx, cy, r, a0, a1, fadeCol);
             }
         }
         dc.setPenWidth(1);
@@ -498,14 +526,30 @@ class MinimalRingView extends WatchUi.WatchFace {
             (deg0 < 180) ? deg1 : deg0, color);
         var seamDeep = ringSeamColor(
             (deg0 < 180) ? deg0 : deg1, color);
+        if (_sectorFont != null) {
+            // v30: pre-rendered AA coverage slices (make_sectors.py,
+            // 16 slices/sector, canvas 128x44). Same gradient colour
+            // per slice centre as the polygon version, smooth edges.
+            var chars = (deg0 < 180) ? "abcdefghijklmnop"
+                                     : "ABCDEFGHIJKLMNOP";
+            var oy = (deg0 < 180) ? 0 : 410;
+            for (var i = 0; i < 16; i++) {
+                var f = (i + 0.5) / 16.0;
+                var u = (deg0 < 180) ? 1.0 - f : f;
+                dc.setColor(sectorGradientColor(u, seamBright, bright,
+                                                mid, deep, seamDeep),
+                            Graphics.COLOR_TRANSPARENT);
+                dc.drawText(163, oy, _sectorFont,
+                            chars.substring(i, i + 1),
+                            Graphics.TEXT_JUSTIFY_LEFT);
+            }
+            return;
+        }
         var steps = (deg1 - deg0) * 2;
         for (var i = 0; i < steps; i++) {
             var d0 = deg0 + i * 0.5;
             var d1 = d0 + 0.5;
             var f = (i + 0.5) / steps;
-            // u: 0 at bright side, 1 at deep side. Top sector
-            // angle grows right(deep)->left(bright): u = 1 - f.
-            // Bottom angle grows left(bright)->right(deep): u = f.
             var u = (deg0 < 180) ? 1.0 - f : f;
             var pts = [];
             var angs = [d0, d1];
@@ -557,20 +601,30 @@ class MinimalRingView extends WatchUi.WatchFace {
         // r 198..218) inside the gold 74..106 / r194..222, so a
         // uniform gold rim shows all around -- not a rectangle.
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        for (var d0 = 76; d0 < 104; d0 += 2) {
-            var pts = [];
-            var angs = [d0, d0 + 2];
-            for (var k = 0; k < 2; k++) {
-                var a = angs[k] * 3.14159 / 180.0;
-                pts.add([cx + (218 * Math.cos(a)).toNumber(),
-                         cy - (218 * Math.sin(a)).toNumber()]);
+        if (_sectorFont != null) {
+            // v30 AA coverage slices, same inset geometry.
+            var insetChars = "qrstuvwxyz012345";
+            for (var i = 0; i < 16; i++) {
+                dc.drawText(163, 0, _sectorFont,
+                            insetChars.substring(i, i + 1),
+                            Graphics.TEXT_JUSTIFY_LEFT);
             }
-            for (var k = 1; k >= 0; k--) {
-                var a = angs[k] * 3.14159 / 180.0;
-                pts.add([cx + (198 * Math.cos(a)).toNumber(),
-                         cy - (198 * Math.sin(a)).toNumber()]);
+        } else {
+            for (var d0 = 76; d0 < 104; d0 += 2) {
+                var pts = [];
+                var angs = [d0, d0 + 2];
+                for (var k = 0; k < 2; k++) {
+                    var a = angs[k] * 3.14159 / 180.0;
+                    pts.add([cx + (218 * Math.cos(a)).toNumber(),
+                             cy - (218 * Math.sin(a)).toNumber()]);
+                }
+                for (var k = 1; k >= 0; k--) {
+                    var a = angs[k] * 3.14159 / 180.0;
+                    pts.add([cx + (198 * Math.cos(a)).toNumber(),
+                             cy - (198 * Math.sin(a)).toNumber()]);
+                }
+                dc.fillPolygon(pts);
             }
-            dc.fillPolygon(pts);
         }
         var battFont = fontOr(_fontBatt, Graphics.FONT_XTINY);
         var battText = battery.toNumber().toString();
@@ -578,10 +632,18 @@ class MinimalRingView extends WatchUi.WatchFace {
         // Group: icon 30 + nub 3 + gap 7 + number; centred x=227.
         var groupX = 227 - (40 + battTw) / 2;
         dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawRoundedRectangle(groupX, 11, 30, 16, 4);
-        dc.fillRectangle(groupX + 31, 15, 3, 8);
-        dc.setPenWidth(1);
+        if (_iconFont != null) {
+            // v30 AA battery-frame glyph (make_icons.py "G",
+            // 36x20: outline + terminal nub), drawn at groupX-1,10
+            // so the frame sits at groupX..groupX+30, y11..27.
+            dc.drawText(groupX - 1, 10, _iconFont, "G",
+                        Graphics.TEXT_JUSTIFY_LEFT);
+        } else {
+            dc.setPenWidth(2);
+            dc.drawRoundedRectangle(groupX, 11, 30, 16, 4);
+            dc.fillRectangle(groupX + 31, 15, 3, 8);
+            dc.setPenWidth(1);
+        }
         var fillW = (26.0 * frac).toNumber();
         if (fillW > 0) {
             dc.fillRoundedRectangle(groupX + 2, 13, fillW, 12, 3);
@@ -600,6 +662,13 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawSector(dc, 227, 227, 222, 194, 251, 289,
                    Settings.ringColor());
         // Small gold ticks flanking the bottom sector (reference).
+        // Feathered ticks (v30): wide dark-gold under-stroke +
+        // gold centre softens the diagonal edges (no Dc AA).
+        dc.setColor(lerpColor(GOLD, 0x000000, 0.55),
+                    Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(4);
+        dc.drawLine(128, 408, 146, 416);
+        dc.drawLine(326, 408, 308, 416);
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawLine(128, 408, 146, 416);
@@ -727,8 +796,8 @@ class MinimalRingView extends WatchUi.WatchFace {
     // Metallic digit: redrawn in horizontal clip slices with a
     // vertical gold ramp (bright top, highlight band, deep base)
     // over the left-right Plan B gradient, approximating the
-    // brushed-metal reference. 18 thin slices/digit (v25: 10x8px
-    // slices banded and the top blew out to white on device).
+    // brushed-metal reference. 36x2px slices (v30; 18x4px
+    // banded visibly, v25 10x8px blew out to white).
     hidden function drawMetalDigit(dc as Graphics.Dc, cx as Number,
                                    cy as Number,
                                    font as Graphics.FontType,
@@ -736,8 +805,8 @@ class MinimalRingView extends WatchUi.WatchFace {
                                    width as Number) as Void {
         var base = timeGradientColor(cx);
         var top = cy - 36;
-        var slices = 18;
-        var sliceH = 4;
+        var slices = 36;
+        var sliceH = 2;
         for (var i = 0; i < slices; i++) {
             var t = i.toFloat() / (slices - 1);
             var col;
@@ -1012,6 +1081,13 @@ class MinimalRingView extends WatchUi.WatchFace {
                 dc.fillEllipse(cx, cy, termHalf, r);
             }
         }
+        // Feathered rim (v30): code-drawn disc/ellipse edges have
+        // no AA; a 1px mid-gold outline softens the outer edge.
+        dc.setColor(lerpColor(MOON_DARK, MOON_LIT, 0.45),
+                    Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        dc.drawCircle(cx, cy, r);
+        dc.drawCircle(cx, cy, r + 1);
     }
 
     // Sampled half-disc polygon (right or left half), for the moon.
@@ -1187,6 +1263,43 @@ class MinimalRingView extends WatchUi.WatchFace {
                      cond == Weather.CONDITION_HAZE ||
                      cond == Weather.CONDITION_MIST);
 
+        if (_iconFont != null) {
+            // v30: pre-rendered AA coverage layers (make_icons.py,
+            // 64x56 cell centre 32,28, same geometry as the
+            // code-drawn fallback below, which stair-stepped).
+            var layers = [];
+            var colors = [];
+            if (isStorm) {
+                layers = ["U", "V", "W"];
+                colors = [STORM_GREY, BOLT_YELLOW, RAIN_BLUE];
+            } else if (isRain) {
+                layers = ["O", "P"];
+                colors = [CLOUD_WHITE, RAIN_BLUE];
+            } else if (isSnow) {
+                layers = ["Q"];
+                colors = [SNOW_BLUE];
+            } else if (isFog) {
+                layers = ["X"];
+                colors = [FOG_GREY];
+            } else if (isClear) {
+                if (isNight()) {
+                    layers = ["K", "L"];
+                    colors = [0xFAE6A0, WHITE];
+                } else {
+                    layers = ["I", "J"];
+                    colors = [0xFFAA28, 0xFFC332];
+                }
+            } else {
+                layers = ["N", "M"];
+                colors = [CLOUD_GREY, CLOUD_WHITE];
+            }
+            for (var i = 0; i < layers.size(); i++) {
+                dc.setColor(colors[i], Graphics.COLOR_TRANSPARENT);
+                dc.drawText(cx - 32, cy - 28, _iconFont, layers[i],
+                            Graphics.TEXT_JUSTIFY_LEFT);
+            }
+            return;
+        }
         if (isStorm) {
             drawCloud(dc, cx, cy - 12, 0.58, STORM_GREY);
             dc.setColor(BOLT_YELLOW, Graphics.COLOR_TRANSPARENT);

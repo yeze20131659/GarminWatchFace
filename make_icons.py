@@ -136,14 +136,156 @@ GLYPHS = [("B", bell), ("A", alarm), ("T", bluetooth),
           ("S", slash), ("E", person_battery), ("R", recovery),
           ("F", steps), ("H", heart)]
 
-atlas = Image.new("RGBA", (len(GLYPHS) * (W + 2) - 2, H), (0, 0, 0, 0))
+
+# ---- v30 custom-size glyphs: battery frame + weather layers ----
+# Code-drawn Dc shapes have no AA; weather icons and the battery
+# frame stair-stepped. Each colour layer is one glyph, drawn with
+# setColor at (cx-32, cy-28) for weather (64x56 cell, centre
+# 32,28; 64 wide so wide clouds are not clipped) and at (groupX-1, 10) for the battery frame (36x20).
+import math
+
+def canvas_wh(w, h):
+    img = Image.new("L", (w * S, h * S), 0)
+    return img, ImageDraw.Draw(img)
+
+def line_wh(d, pts, width):
+    d.line([(x * S, y * S) for x, y in pts], fill=255,
+           width=int(width * S), joint="curve")
+    r = width / 2
+    for x, y in pts:
+        d.ellipse([(x - r) * S, (y - r) * S,
+                   (x + r) * S, (y + r) * S], fill=255)
+
+def battery_frame():
+    img, d = canvas_wh(36, 20)
+    d.rounded_rectangle([1 * S, 1 * S, 31 * S, 17 * S],
+                        radius=4 * S, outline=255, width=2 * S)
+    d.rectangle([32 * S, 5 * S, 35 * S, 13 * S], fill=255)
+    return img
+
+WC = 32  # weather cell centre x (cell 64x56)
+WY = 28  # weather cell centre y
+
+def cloud_shape(d, cx, cy, s):
+    # same geometry as code drawCloud()
+    d.ellipse([(cx - 23 * s - 19 * s) * S, (cy + 8 * s - 12 * s) * S,
+               (cx - 23 * s + 19 * s) * S, (cy + 8 * s + 12 * s) * S], fill=255)
+    d.ellipse([(cx + 2 * s - 20 * s) * S, (cy + 1 * s - 19 * s) * S,
+               (cx + 2 * s + 20 * s) * S, (cy + 1 * s + 19 * s) * S], fill=255)
+    d.ellipse([(cx + 26 * s - 16 * s) * S, (cy + 7 * s - 13 * s) * S,
+               (cx + 26 * s + 16 * s) * S, (cy + 7 * s + 13 * s) * S], fill=255)
+    d.rounded_rectangle([(cx - 42 * s) * S, (cy + 2 * s) * S,
+                         (cx + 42 * s) * S, (cy + 20 * s) * S],
+                        radius=int(9 * s * S) - 1, fill=255)
+
+def w_cloud(cxo, cyo, s):
+    img, d = canvas_wh(64, 56)
+    cloud_shape(d, WC + cxo, WY + cyo, s)
+    return img
+
+def w_sun_rays():
+    img, d = canvas_wh(64, 56)
+    for i in range(8):
+        a = i * math.pi / 4
+        line_wh(d, [(WC + 15 * math.cos(a), WY + 15 * math.sin(a)),
+                    (WC + 19 * math.cos(a), WY + 19 * math.sin(a))], 4)
+    return img
+
+def w_sun_disc():
+    img, d = canvas_wh(64, 56)
+    d.ellipse([(WC - 11) * S, (WY - 11) * S,
+               (WC + 11) * S, (WY + 11) * S], fill=255)
+    return img
+
+def w_moon():
+    img, d = canvas_wh(64, 56)
+    d.ellipse([(WC - 16) * S, (WY - 16) * S,
+               (WC + 14) * S, (WY + 16) * S], fill=255)
+    # cut the crescent with a shifted disc (drawn as erase)
+    cut = Image.new("L", (64 * S, 56 * S), 0)
+    cd = ImageDraw.Draw(cut)
+    cd.ellipse([(WC - 4) * S, (WY - 19) * S,
+                (WC + 20) * S, (WY + 13) * S], fill=255)
+    from PIL import ImageChops
+    return ImageChops.subtract(img, cut)
+
+def w_stars():
+    img, d = canvas_wh(64, 56)
+    for sx, sy in [(12, -11), (15, 2), (9, 12)]:
+        line_wh(d, [(WC + sx - 3, WY + sy), (WC + sx + 3, WY + sy)], 2)
+        line_wh(d, [(WC + sx, WY + sy - 3), (WC + sx, WY + sy + 3)], 2)
+    return img
+
+def w_rain_drops():
+    img, d = canvas_wh(64, 56)
+    for dx in (-12, 0, 12):
+        line_wh(d, [(WC + dx, WY + 8), (WC + dx - 5, WY + 19)], 4)
+    return img
+
+def w_snow():
+    img, d = canvas_wh(64, 56)
+    r = 19.0
+    for k in range(6):
+        a = k * math.pi / 3
+        line_wh(d, [(WC, WY), (WC + r * math.cos(a),
+                               WY + r * math.sin(a))], 4)
+        for t in (0.55, 0.8):
+            bx = WC + r * t * math.cos(a)
+            by = WY + r * t * math.sin(a)
+            for da in (0.7, -0.7):
+                line_wh(d, [(bx, by),
+                            (bx + 7 * math.cos(a + da),
+                             by + 7 * math.sin(a + da))], 3)
+    return img
+
+def w_bolt():
+    img, d = canvas_wh(64, 56)
+    pts = [(3, 1), (-6, 17), (-1, 17), (-3, 27), (7, 11), (1, 11)]
+    d.polygon([((WC + x) * S, (WY + y) * S) for x, y in pts], fill=255)
+    return img
+
+def w_storm_rain():
+    img, d = canvas_wh(64, 56)
+    line_wh(d, [(WC - 14, WY + 8), (WC - 19, WY + 18)], 4)
+    line_wh(d, [(WC + 14, WY + 8), (WC + 9, WY + 18)], 4)
+    return img
+
+def w_fog():
+    img, d = canvas_wh(64, 56)
+    for dy, w in zip((-13, -4, 4, 13), (19, 14, 19, 14)):
+        line_wh(d, [(WC - w, WY + dy), (WC + w, WY + dy)], 4)
+    return img
+
+CUSTOM = [
+    ("G", battery_frame, 36, 20),
+    ("I", w_sun_rays, 64, 56), ("J", w_sun_disc, 64, 56),
+    ("K", w_moon, 64, 56), ("L", w_stars, 64, 56),
+    ("M", lambda: w_cloud(6, -5, 0.48), 64, 56),
+    ("N", lambda: w_cloud(-6, 6, 0.45), 64, 56),
+    ("O", lambda: w_cloud(0, -12, 0.62), 64, 56),
+    ("P", w_rain_drops, 64, 56), ("Q", w_snow, 64, 56),
+    ("U", lambda: w_cloud(0, -12, 0.58), 64, 56),
+    ("V", w_bolt, 64, 56), ("W", w_storm_rain, 64, 56),
+    ("X", w_fog, 64, 56),
+]
+
+_atlas_w = len(GLYPHS) * (W + 2) + sum(cw + 2 for _, _, cw, _ in CUSTOM)
+atlas = Image.new("RGBA", (_atlas_w, 56), (0, 0, 0, 0))
 placed = []
 for i, (key, make) in enumerate(GLYPHS):
     ink = make().resize((W, H), Image.LANCZOS)
     rgba = Image.merge("RGBA", (ink, ink, ink, ink))
     gx = i * (W + 2)
     atlas.paste(rgba, (gx, 0))
-    placed.append((key, gx))
+    placed.append((key, gx, W, H))
+
+_gx = len(GLYPHS) * (W + 2)
+for key, make, cw, ch in CUSTOM:
+    ink = make().resize((cw, ch), Image.LANCZOS)
+    rgba = Image.merge("RGBA", (ink, ink, ink, ink))
+    atlas.paste(rgba, (_gx, 0))
+    placed.append((key, _gx, cw, ch))
+    _gx += cw + 2
 
 out_dir = os.path.join(HERE, "resources", "fonts")
 atlas.save(os.path.join(out_dir, "IconFont.png"))
@@ -152,15 +294,15 @@ lines = [
     'unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 '
     'spacing=1,1 outline=0',
     f'common lineHeight={H} base={H} scaleW={atlas.width} '
-    f'scaleH={H} pages=1 packed=0 alphaChnl=1 redChnl=0 '
+    f'scaleH={atlas.height} pages=1 packed=0 alphaChnl=1 redChnl=0 '
     f'greenChnl=0 blueChnl=0',
     'page id=0 file="IconFont.png"',
     f'chars count={len(placed)}',
 ]
-for key, gx in placed:
+for key, gx, gw, gh in placed:
     lines.append(
-        f'char id={ord(key)} x={gx} y=0 width={W} height={H} '
-        f'xoffset=0 yoffset=0 xadvance={W} page=0 chnl=15')
+        f'char id={ord(key)} x={gx} y=0 width={gw} height={gh} '
+        f'xoffset=0 yoffset=0 xadvance={gw} page=0 chnl=15')
 with open(os.path.join(out_dir, "IconFont.fnt"), "w") as fh:
     fh.write("\n".join(lines) + "\n")
 print("IconFont atlas", atlas.size)
