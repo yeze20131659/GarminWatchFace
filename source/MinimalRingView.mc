@@ -10,7 +10,11 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v34: logo flank ticks parallel to arc tangent
+// MinimalRing v36: top battery on gold-filled sector (black
+// inset removed, like bottom plaque), iOS-flat black-outline
+// icon + black number, icon shrunk clear of the outer arc.
+// v35: recovery icon arrowhead clear of arc. v34: logo flank
+// ticks parallel to arc tangent
 // (33.4 deg at r=207, was stale 24 deg after v31 plaque widening).
 // v33: emergency revert of v32 sector glyphs.
 // v32 cropped/PUA/offset glyphs vanished on device (sectors
@@ -601,13 +605,14 @@ class MinimalRingView extends WatchUi.WatchFace {
         var color = ringColor(battery);
         drawRingArc(dc, cx, cy, 220, 3, 80, 340.0, frac, color);
 
-        // Top gold sector (inner r=194), gradient-filled, widened
-        // to 74..106 deg (v25) so the black battery slot fits
-        // inside it with gold showing around it (reference image).
-        // Black sector inset (v26, same shape as gold frame); icon
-        // (outline + fill + terminal nub, green, yellow <30, red
-        // <15) and white number centred as one group in the slot,
-        // so neither floats nor sits white-on-gold (v24 photo).
+        // Top gold sector (inner r=194), gradient-filled like
+        // the bottom plaque (v36: gold fill, black inset gone).
+        // iOS-flat battery icon (black outline + nub, green fill
+        // by %, yellow <30, red <15) and black number centred as
+        // one group. Icon shrunk to 26x14 and group centre y=20
+        // so the icon's top-left corner clears the sector outer
+        // arc (user photo: it pressed on the arc) even at 100:
+        // groupX=177, corner (177,13), arc edge there y~10.7.
         drawSector(dc, cx, cy, 222, 194, 74, 106, color);
         var fillColor = 0x2EE66B;
         if (battery < 15.0) {
@@ -615,60 +620,31 @@ class MinimalRingView extends WatchUi.WatchFace {
         } else if (battery < 30.0) {
             fillColor = 0xFACD32;
         }
-        // Black inset same shape as the gold sector (v26): a
-        // smaller concentric annular sector (76..104 deg,
-        // r 198..218) inside the gold 74..106 / r194..222, so a
-        // uniform gold rim shows all around -- not a rectangle.
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        if (_sectorTop != null) {
-            // AA coverage slices, same inset geometry.
-            var insetChars = "efghijklmnopqrst";
-            for (var i = 0; i < 16; i++) {
-                dc.drawText(129, 0, _sectorTop,
-                            insetChars.substring(i, i + 1),
-                            Graphics.TEXT_JUSTIFY_LEFT);
-            }
-        } else {
-            for (var d0 = 76; d0 < 104; d0 += 2) {
-                var pts = [];
-                var angs = [d0, d0 + 2];
-                for (var k = 0; k < 2; k++) {
-                    var a = angs[k] * 3.14159 / 180.0;
-                    pts.add([cx + (218 * Math.cos(a)).toNumber(),
-                             cy - (218 * Math.sin(a)).toNumber()]);
-                }
-                for (var k = 1; k >= 0; k--) {
-                    var a = angs[k] * 3.14159 / 180.0;
-                    pts.add([cx + (198 * Math.cos(a)).toNumber(),
-                             cy - (198 * Math.sin(a)).toNumber()]);
-                }
-                dc.fillPolygon(pts);
-            }
-        }
         var battFont = fontOr(_fontBatt, Graphics.FONT_XTINY);
         var battText = battery.toNumber().toString();
         var battTw = dc.getTextWidthInPixels(battText, battFont);
-        // Group: icon 30 + nub 3 + gap 7 + number; centred x=227.
-        var groupX = 227 - (40 + battTw) / 2;
-        dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
+        // Group: icon 26 + nub 3 + gap 5 + number; centred x=227.
+        var groupX = 227 - (34 + battTw) / 2;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         if (_iconFont != null) {
-            // v30 AA battery-frame glyph (make_icons.py "G",
-            // 36x20: outline + terminal nub), drawn at groupX-1,10
-            // so the frame sits at groupX..groupX+30, y11..27.
-            dc.drawText(groupX - 1, 10, _iconFont, "G",
+            // v36 AA battery-frame glyph (make_icons.py "G",
+            // 32x18), drawn at groupX-1,12 so the frame sits at
+            // groupX..groupX+26, y13..27.
+            dc.drawText(groupX - 1, 12, _iconFont, "G",
                         Graphics.TEXT_JUSTIFY_LEFT);
         } else {
             dc.setPenWidth(2);
-            dc.drawRoundedRectangle(groupX, 11, 30, 16, 4);
-            dc.fillRectangle(groupX + 31, 15, 3, 8);
+            dc.drawRoundedRectangle(groupX, 13, 26, 14, 4);
+            dc.fillRectangle(groupX + 27, 17, 3, 6);
             dc.setPenWidth(1);
         }
-        var fillW = (26.0 * frac).toNumber();
+        dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
+        var fillW = (22.0 * frac).toNumber();
         if (fillW > 0) {
-            dc.fillRoundedRectangle(groupX + 2, 13, fillW, 12, 3);
+            dc.fillRoundedRectangle(groupX + 2, 15, fillW, 10, 3);
         }
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(groupX + 40, 19, battFont, battText,
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(groupX + 34, 20, battFont, battText,
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
     }

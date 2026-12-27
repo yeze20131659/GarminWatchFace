@@ -1,4 +1,13 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v35)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v36)
+
+v36: top battery restyled to match the bottom plaque — gold
+gradient sector fill (black inset removed), iOS-flat battery
+icon (black AA outline glyph G redrawn 26x14 + nub, green fill
+by %, yellow <30, red <15) and black number, centred as one
+group at y=20. Icon shrunk from 30x16 so its top-left corner
+clears the sector outer arc (user photo: it pressed on the
+arc); even at 100 (groupX=177, corner y13 vs arc edge y~10.7)
+there is ~2px clearance, more at 2 digits.
 
 v35: recovery icon redrawn — the arrowhead triangle overlapped
 the arc. Now a 270° arc with the gap on the right and the

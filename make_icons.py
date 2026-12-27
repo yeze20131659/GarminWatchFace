@@ -149,7 +149,7 @@ GLYPHS = [("B", bell), ("A", alarm), ("T", bluetooth),
 # Code-drawn Dc shapes have no AA; weather icons and the battery
 # frame stair-stepped. Each colour layer is one glyph, drawn with
 # setColor at (cx-32, cy-28) for weather (64x56 cell, centre
-# 32,28; 64 wide so wide clouds are not clipped) and at (groupX-1, 10) for the battery frame (36x20).
+# 32,28; 64 wide so wide clouds are not clipped) and at (groupX-1, 12) for the battery frame (32x18).
 import math
 
 def canvas_wh(w, h):
@@ -165,10 +165,14 @@ def line_wh(d, pts, width):
                    (x + r) * S, (y + r) * S], fill=255)
 
 def battery_frame():
-    img, d = canvas_wh(36, 20)
-    d.rounded_rectangle([1 * S, 1 * S, 31 * S, 17 * S],
+    # v36 iOS-flat: 26x14 frame + nub, drawn black on the gold
+    # sector; smaller than v30 so the top-left corner clears the
+    # sector's outer arc even with a 3-digit number.
+    img, d = canvas_wh(32, 18)
+    d.rounded_rectangle([1 * S, 1 * S, 27 * S, 15 * S],
                         radius=4 * S, outline=255, width=2 * S)
-    d.rectangle([32 * S, 5 * S, 35 * S, 13 * S], fill=255)
+    d.rounded_rectangle([28 * S, 5 * S, 31 * S, 11 * S],
+                        radius=1 * S, fill=255)
     return img
 
 WC = 32  # weather cell centre x (cell 64x56)
@@ -265,7 +269,7 @@ def w_fog():
     return img
 
 CUSTOM = [
-    ("G", battery_frame, 36, 20),
+    ("G", battery_frame, 32, 18),
     ("I", w_sun_rays, 64, 56), ("J", w_sun_disc, 64, 56),
     ("K", w_moon, 64, 56), ("L", w_stars, 64, 56),
     ("M", lambda: w_cloud(6, -5, 0.48), 64, 56),
