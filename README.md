@@ -1,4 +1,18 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v38)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v39)
+
+v39: emergency fix. On the real device (2026-12-28 00:05 photo)
+the v37/v38 metallic digits rendered as giant misplaced "0"s
+scattered diagonally, while date/data/static sectors were fine.
+Root cause isolated to the single 920x288 metal_digits.png atlas
+cropped at draw time via drawBitmap2 :bitmapX/:bitmapY source
+rect: the atlas PNG itself is correct (verified cell ink boxes)
+and the option keys match the SDK doc, but the device does not
+honour the crop for this bitmap. Fix: split the atlas into 40
+individual 92x72 cell PNGs (metal_digit_<pos>_<digit>.png, exact
+same pixels) drawn with plain drawBitmap at the same origins;
+the four displayed cells are cached and reloaded only when a
+digit changes. Layout/colours unchanged. Do not re-merge into
+an atlas. Awaiting device verification.
 
 v38: finer gradients (user does not care about size). Static
 PNGs re-rendered at 8x supersample (was 4x) with float gradient

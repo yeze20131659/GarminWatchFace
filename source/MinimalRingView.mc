@@ -10,7 +10,13 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v38: finer gradients everywhere -- static PNGs
+// MinimalRing v39: emergency fix -- metallic digits split from
+// one 920x288 atlas (drawBitmap2 source-rect crop, which rendered
+// as giant misplaced digits on the real device, 2026-12-28 photo)
+// into 40 individual 92x72 cell bitmaps drawn with plain
+// drawBitmap, same pixels/positions/colours as v38. The four
+// current cells are cached and reloaded only when a digit changes.
+// v38: finer gradients everywhere -- static PNGs
 // re-rendered at 8x supersample with Bayer dithering against
 // banding, ring arc steps 10deg -> 3deg, fade tail 10 -> 28
 // steps, dynamic dividers 20 -> 48 segments, sector/metal
@@ -133,7 +139,11 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _staticBottom as WatchUi.BitmapResource or Null = null;
     hidden var _divStatus as WatchUi.BitmapResource or Null = null;
     hidden var _divRows as WatchUi.BitmapResource or Null = null;
-    hidden var _metalDigits as WatchUi.BitmapResource or Null = null;
+    // v39: metallic digit cells, [position][digit] resource ids,
+    // plus a 4-slot cache of the currently displayed cells.
+    hidden var _metalDigitIds as Array or Null = null;
+    hidden var _metalCache as Array = [null, null, null, null];
+    hidden var _metalCacheDigit as Array = [-1, -1, -1, -1];
 
     // v37 caches: refreshed once a minute (or on wake/callback),
     // not recomputed on every full update.
@@ -230,10 +240,6 @@ class MinimalRingView extends WatchUi.WatchFace {
             _divRows = WatchUi.loadResource($.Rez.Drawables.DivRows)
                 as BitmapResource;
         } catch (e) { _divRows = null; }
-        try {
-            _metalDigits = WatchUi.loadResource(
-                $.Rez.Drawables.MetalDigits) as BitmapResource;
-        } catch (e) { _metalDigits = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -947,18 +953,34 @@ class MinimalRingView extends WatchUi.WatchFace {
         var inner = colonW / 2 + 8 + cell / 2; // 60
         var centers = [227 - inner - cell - 2, 227 - inner,
                        227 + inner, 227 + inner + cell + 2];
+        if (_metalDigitIds == null) {
+            _metalDigitIds = [
+                [$.Rez.Drawables.MetalDigit00, $.Rez.Drawables.MetalDigit01, $.Rez.Drawables.MetalDigit02, $.Rez.Drawables.MetalDigit03, $.Rez.Drawables.MetalDigit04, $.Rez.Drawables.MetalDigit05, $.Rez.Drawables.MetalDigit06, $.Rez.Drawables.MetalDigit07, $.Rez.Drawables.MetalDigit08, $.Rez.Drawables.MetalDigit09],
+                [$.Rez.Drawables.MetalDigit10, $.Rez.Drawables.MetalDigit11, $.Rez.Drawables.MetalDigit12, $.Rez.Drawables.MetalDigit13, $.Rez.Drawables.MetalDigit14, $.Rez.Drawables.MetalDigit15, $.Rez.Drawables.MetalDigit16, $.Rez.Drawables.MetalDigit17, $.Rez.Drawables.MetalDigit18, $.Rez.Drawables.MetalDigit19],
+                [$.Rez.Drawables.MetalDigit20, $.Rez.Drawables.MetalDigit21, $.Rez.Drawables.MetalDigit22, $.Rez.Drawables.MetalDigit23, $.Rez.Drawables.MetalDigit24, $.Rez.Drawables.MetalDigit25, $.Rez.Drawables.MetalDigit26, $.Rez.Drawables.MetalDigit27, $.Rez.Drawables.MetalDigit28, $.Rez.Drawables.MetalDigit29],
+                [$.Rez.Drawables.MetalDigit30, $.Rez.Drawables.MetalDigit31, $.Rez.Drawables.MetalDigit32, $.Rez.Drawables.MetalDigit33, $.Rez.Drawables.MetalDigit34, $.Rez.Drawables.MetalDigit35, $.Rez.Drawables.MetalDigit36, $.Rez.Drawables.MetalDigit37, $.Rez.Drawables.MetalDigit38, $.Rez.Drawables.MetalDigit39]
+            ];
+        }
         for (var i = 0; i < 4; i++) {
             var dv2 = text.substring(idx[i], idx[i] + 1).toNumber();
-            if (_metalDigits != null && dv2 != null) {
-                // Pre-rendered metallic digit (make_static.py):
-                // atlas row = position (Plan B base colour),
-                // column = digit, cell 92x72 at (centre-46,146).
-                dc.drawBitmap2(centers[i] - 46, 146, _metalDigits, {
-                    :bitmapX => dv2 * 92,
-                    :bitmapY => i * 72,
-                    :bitmapWidth => 92,
-                    :bitmapHeight => 72
-                });
+            var bmp = null;
+            if (dv2 != null) {
+                if (_metalCacheDigit[i] != dv2) {
+                    _metalCacheDigit[i] = dv2;
+                    _metalCache[i] = null;
+                    try {
+                        _metalCache[i] = WatchUi.loadResource(
+                            _metalDigitIds[i][dv2]) as BitmapResource;
+                    } catch (e) { _metalCache[i] = null; }
+                }
+                bmp = _metalCache[i];
+            }
+            if (bmp != null) {
+                // Pre-rendered metallic digit cell (make_static.py):
+                // 92x72 at (centre-46,146), Plan B base colour of
+                // this position baked in. Plain drawBitmap only --
+                // drawBitmap2 atlas cropping broke on device (v39).
+                dc.drawBitmap(centers[i] - 46, 146, bmp);
             } else {
                 drawMetalDigit(dc, centers[i], 182, font,
                                text.substring(idx[i], idx[i] + 1),

@@ -5,7 +5,7 @@ v37 wake-performance: the gold sectors (128 slice glyphs), fixed
 dividers (3 fade lines x 40 segments) and metallic time digits
 (4 digits x 36 clip slices) used to be redrawn piece by piece on
 every wake. They are now baked into bitmap resources and pasted
-in one drawBitmap / drawBitmap2 each:
+in one drawBitmap each:
 
   resources/drawables/static_top.png     134x56  at (160, 0)
       top gold sector, seam-anchored gradient (v29 formula)
@@ -15,11 +15,13 @@ in one drawBitmap / drawBitmap2 each:
       status-icon vertical fade dividers x=201/253, y42..82
   resources/drawables/div_rows.png       374x58  at (40, 298)
       row rule y=302 x44..410 + row-2 divider x=227 y312..352
-  resources/drawables/metal_digits.png   920x288 atlas
-      4 rows (digit positions, centres x=85/167/287/369) x
-      10 digits, cell 92x72, vertical metallic ramp over the
-      Plan B base colour of that position; drawn cropped via
-      drawBitmap2 at (centre-46, 146)
+  resources/drawables/metal_digit_<pos>_<digit>.png   40 files
+      4 positions (centres x=85/167/287/369) x 10 digits, each
+      cell 92x72, vertical metallic ramp over the Plan B base
+      colour of that position; drawn with plain drawBitmap at
+      (centre-46, 146). v39: do NOT merge into one atlas cropped
+      via drawBitmap2 -- that rendered as giant misplaced digits
+      on the real device (2026-12-28) despite a correct atlas.
 
 To change the static artwork: edit the geometry/colours here,
 re-run `python3 make_static.py`, then ./build.sh. No Monkey C
@@ -214,7 +216,6 @@ def metal_ramp(base, t):
 def make_metal_digits():
     cell_w, cell_h = 92, 72
     centers = [85, 167, 287, 369]
-    atlas = Image.new("RGBA", (cell_w * 10, cell_h * 4), (0, 0, 0, 0))
     font = ImageFont.truetype(os.path.join(HERE, "fonts",
                                            "Audiowide.ttf"), 98)
     font_ss = ImageFont.truetype(os.path.join(HERE, "fonts",
@@ -250,9 +251,9 @@ def make_metal_digits():
                                     max(0, min(255, round(col[1] + off))),
                                     max(0, min(255, round(col[2] + off))),
                                     cov[i, j])
-            atlas.paste(cell, (digit * cell_w, row * cell_h))
-    atlas.save(os.path.join(OUT, "metal_digits.png"))
-    print("metal_digits", atlas.size, "cell 92x72 rows=positions")
+            cell.save(os.path.join(
+                OUT, "metal_digit_%d_%d.png" % (row, digit)))
+    print("metal_digit cells 4x10, each 92x72")
 
 
 if __name__ == "__main__":

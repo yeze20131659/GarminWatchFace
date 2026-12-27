@@ -1,12 +1,56 @@
 <resources>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
-    <!-- v37 static layer + metallic digits (make_static.py).
-         packingFormat png + automaticPalette false so the gold
-         gradients keep full colour + alpha instead of being
-         palette-quantized to 256 colours with dithering. -->
+    <!-- v37 static layer (make_static.py). packingFormat png +
+         automaticPalette false so the gold gradients keep full
+         colour + alpha instead of being palette-quantized. -->
     <bitmap id="StaticTop" filename="static_top.png" packingFormat="png" automaticPalette="false" dithering="none"/>
     <bitmap id="StaticBottom" filename="static_bottom.png" packingFormat="png" automaticPalette="false" dithering="none"/>
     <bitmap id="DivStatus" filename="div_status.png" packingFormat="png" automaticPalette="false" dithering="none"/>
     <bitmap id="DivRows" filename="div_rows.png" packingFormat="png" automaticPalette="false" dithering="none"/>
-    <bitmap id="MetalDigits" filename="metal_digits.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <!-- v39: metallic digits as 40 individual 92x72 cell bitmaps
+         (position x digit), drawn with plain drawBitmap. The v37/v38
+         single 920x288 atlas cropped via drawBitmap2 source rect
+         rendered as giant misplaced digits on the real device
+         (2026-12-28 photo) even though the atlas PNG itself and
+         the API keys were correct. Do not re-merge into an atlas. -->
+    <bitmap id="MetalDigit00" filename="metal_digit_0_0.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit01" filename="metal_digit_0_1.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit02" filename="metal_digit_0_2.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit03" filename="metal_digit_0_3.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit04" filename="metal_digit_0_4.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit05" filename="metal_digit_0_5.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit06" filename="metal_digit_0_6.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit07" filename="metal_digit_0_7.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit08" filename="metal_digit_0_8.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit09" filename="metal_digit_0_9.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit10" filename="metal_digit_1_0.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit11" filename="metal_digit_1_1.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit12" filename="metal_digit_1_2.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit13" filename="metal_digit_1_3.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit14" filename="metal_digit_1_4.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit15" filename="metal_digit_1_5.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit16" filename="metal_digit_1_6.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit17" filename="metal_digit_1_7.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit18" filename="metal_digit_1_8.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit19" filename="metal_digit_1_9.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit20" filename="metal_digit_2_0.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit21" filename="metal_digit_2_1.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit22" filename="metal_digit_2_2.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit23" filename="metal_digit_2_3.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit24" filename="metal_digit_2_4.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit25" filename="metal_digit_2_5.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit26" filename="metal_digit_2_6.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit27" filename="metal_digit_2_7.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit28" filename="metal_digit_2_8.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit29" filename="metal_digit_2_9.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit30" filename="metal_digit_3_0.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit31" filename="metal_digit_3_1.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit32" filename="metal_digit_3_2.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit33" filename="metal_digit_3_3.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit34" filename="metal_digit_3_4.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit35" filename="metal_digit_3_5.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit36" filename="metal_digit_3_6.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit37" filename="metal_digit_3_7.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit38" filename="metal_digit_3_8.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigit39" filename="metal_digit_3_9.png" packingFormat="png" automaticPalette="false" dithering="none"/>
 </resources>
