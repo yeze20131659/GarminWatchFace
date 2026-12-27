@@ -1,5 +1,13 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v25)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v26)
 
+v26: device-photo fixes. Date centred by ink width (fullwidth
+paren side bearings ~30% em trimmed, 6px gap) on x=227. Dividers
+3px and longer (status 34-74, data rows near full row height,
+horizontal rules extended), gradient fade kept, positions still
+from module bounds. Battery black background is now a concentric
+annular sector inset (76-104 deg, r198-218) inside the gold
+74-106 / r194-222 sector -- same shape as its frame, uniform gold
+rim, icon+number centred inside.
 v25: device-photo fixes. All dividers (status, date sides, data
 rows) are 2px gold gradient-fade lines (bright centre, fading to
 black at both ends, 24 segments) replacing thin dark 1px rules;

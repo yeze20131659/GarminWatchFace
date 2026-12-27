@@ -327,7 +327,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         return (r.toNumber() << 16) | (g.toNumber() << 8) | b.toNumber();
     }
 
-    // Gradient-fade divider (v25, reference image): 2px gold line
+    // Gradient-fade divider (v25/v26, reference image): 3px gold line
     // brightest at its centre, fading to black at both ends,
     // drawn in short segments. Replaces the thin dark 1px rules
     // that read as scratches on device.
@@ -335,7 +335,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                                  y1 as Number, x2 as Number,
                                  y2 as Number) as Void {
         var segs = 24;
-        dc.setPenWidth(2);
+        dc.setPenWidth(3);
         for (var i = 0; i < segs; i++) {
             var t0 = i.toFloat() / segs;
             var t1 = (i + 1).toFloat() / segs;
@@ -486,7 +486,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         // Top gold sector (inner r=194), gradient-filled, widened
         // to 74..106 deg (v25) so the black battery slot fits
         // inside it with gold showing around it (reference image).
-        // Slot: black rounded rect x178..276 y7..31; battery icon
+        // Black sector inset (v26, same shape as gold frame); icon
         // (outline + fill + terminal nub, green, yellow <30, red
         // <15) and white number centred as one group in the slot,
         // so neither floats nor sits white-on-gold (v24 photo).
@@ -497,8 +497,26 @@ class MinimalRingView extends WatchUi.WatchFace {
         } else if (battery < 30.0) {
             fillColor = 0xFACD32;
         }
+        // Black inset same shape as the gold sector (v26): a
+        // smaller concentric annular sector (76..104 deg,
+        // r 198..218) inside the gold 74..106 / r194..222, so a
+        // uniform gold rim shows all around -- not a rectangle.
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(178, 7, 98, 24, 9);
+        for (var d0 = 76; d0 < 104; d0 += 2) {
+            var pts = [];
+            var angs = [d0, d0 + 2];
+            for (var k = 0; k < 2; k++) {
+                var a = angs[k] * 3.14159 / 180.0;
+                pts.add([cx + (218 * Math.cos(a)).toNumber(),
+                         cy - (218 * Math.sin(a)).toNumber()]);
+            }
+            for (var k = 1; k >= 0; k--) {
+                var a = angs[k] * 3.14159 / 180.0;
+                pts.add([cx + (198 * Math.cos(a)).toNumber(),
+                         cy - (198 * Math.sin(a)).toNumber()]);
+            }
+            dc.fillPolygon(pts);
+        }
         var battFont = fontOr(_fontBatt, Graphics.FONT_XTINY);
         var battText = battery.toNumber().toString();
         var battTw = dc.getTextWidthInPixels(battText, battFont);
@@ -604,16 +622,26 @@ class MinimalRingView extends WatchUi.WatchFace {
             var kFont = kanjiFont(dc, dc.getFontHeight(_fontDate));
             var mdW = dc.getTextWidthInPixels(md, _fontDate);
             var dowW = dc.getTextWidthInPixels(dow, kFont);
-            var x = (w - mdW - dowW) / 2;
-            if (x > 72) { drawFadeLine(dc, 52, 96, x - 14, 96); }
-            if (x + mdW + dowW < w - 72) {
-                drawFadeLine(dc, x + mdW + dowW + 14, 96, w - 52, 96);
+            // Ink centering (v26): Audiowide digits have no side
+            // bearings (ink == advance), but the fullwidth parens
+            // in the system font carry ~30% of the em as blank on
+            // each outer side; centring on advance widths made the
+            // date drift left on device. Trim the paren bearings,
+            // add a 6px gap, centre the ink on x=227 (colon /
+            // alarm / moon axis).
+            var trim = (dc.getFontHeight(kFont) * 0.30).toNumber();
+            var dowInkW = dowW - 2 * trim;
+            var totalW = mdW + 6 + dowInkW;
+            var x = (w - totalW) / 2;
+            if (x > 64) { drawFadeLine(dc, 40, 96, x - 16, 96); }
+            if (x + totalW < w - 64) {
+                drawFadeLine(dc, x + totalW + 16, 96, w - 40, 96);
             }
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, 96, _fontDate, md,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(x + mdW, 96, kFont, dow,
+            dc.drawText(x + mdW + 6 - trim, 96, kFont, dow,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
@@ -741,8 +769,8 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawStatusIcon(dc, 175, 54, "B", notif > 0);
         drawStatusIcon(dc, 227, 54, "A", alarms > 0);
         drawStatusIcon(dc, 279, 54, "T", connected);
-        drawFadeLine(dc, 201, 38, 201, 70);
-        drawFadeLine(dc, 253, 38, 253, 70);
+        drawFadeLine(dc, 201, 34, 201, 74);
+        drawFadeLine(dc, 253, 34, 253, 74);
     }
 
     hidden function drawStatusIcon(dc as Graphics.Dc, cx as Number,
@@ -828,13 +856,13 @@ class MinimalRingView extends WatchUi.WatchFace {
                              HEART_RED, 1, cond);
         var bRec = drawModule(dc, font, 350, 264, recoveryText,
                               GOLD, 2, cond);
-        drawFadeLine(dc, (bSteps[1] + bHr[0]) / 2, 242,
-                     (bSteps[1] + bHr[0]) / 2, 286);
-        drawFadeLine(dc, (bHr[1] + bRec[0]) / 2, 242,
-                     (bHr[1] + bRec[0]) / 2, 286);
+        drawFadeLine(dc, (bSteps[1] + bHr[0]) / 2, 238,
+                     (bSteps[1] + bHr[0]) / 2, 290);
+        drawFadeLine(dc, (bHr[1] + bRec[0]) / 2, 238,
+                     (bHr[1] + bRec[0]) / 2, 290);
 
         // Horizontal rule between the rows, fading at both ends.
-        drawFadeLine(dc, 52, 298, 402, 298);
+        drawFadeLine(dc, 44, 298, 410, 298);
 
         // Row 2 (y=330): precipitation / Body Battery. Divider on
         // x=227 when the actual gap allows >=8px clearance each
@@ -847,7 +875,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         if (divX - bRain[1] < 8 || bBb[0] - divX < 8) {
             divX = (bRain[1] + bBb[0]) / 2;
         }
-        drawFadeLine(dc, divX, 310, divX, 350);
+        drawFadeLine(dc, divX, 306, divX, 354);
     }
 
     // Icon+number module centred as a unit on (cx, cy): icon slot
