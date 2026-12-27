@@ -29,7 +29,8 @@ drawDataRows/drawTime).
 
 Colours replicate the Monkey C formulas exactly (lerpColor,
 ringSeamColor, sectorGradientColor, timeGradientColor and the
-drawMetalDigit ramp), rendered at 4x and downscaled for AA edges.
+drawMetalDigit ramp), rendered at 8x and downscaled for AA edges, with ordered
+Bayer dithering on gradient areas to break up 8-bit banding (v38).
 The bitmaps are declared packingFormat="png" automaticPalette=
 "false" in drawables.xml so gradients are not palette-quantized.
 Non-gold Customize colours fall back to the old slice drawing.
@@ -39,7 +40,7 @@ import math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "resources", "drawables")
-SS = 4
+SS = 8  # v38: 8x supersample (was 4x) + Bayer dither
 CX = CY = 227
 
 GOLD = (232, 195, 80)
@@ -51,16 +52,44 @@ def lerp(c1, c2, t):
     return tuple(round(c1[i] + (c2[i] - c1[i]) * t) for i in range(3))
 
 
+def lerp_f(c1, c2, t):
+    return tuple(c1[i] + (c2[i] - c1[i]) * t for i in range(3))
+
+
+_BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+def dither(img):
+    """Ordered Bayer dither +-0.5 LSB on opaque pixels (v38).
+
+    Breaks visible banding steps in the gold gradients on the
+    AMOLED panel without changing average colour. Edge pixels
+    (alpha < 200) are left alone to avoid speckle.
+    """
+    px = img.load()
+    w, h = img.size
+    for j in range(h):
+        for i in range(w):
+            r, g, b, a = px[i, j]
+            if a < 200:
+                continue
+            off = (_BAYER[j % 4][i % 4] + 0.5) / 16.0 - 0.5
+            px[i, j] = (max(0, min(255, round(r + off))),
+                        max(0, min(255, round(g + off))),
+                        max(0, min(255, round(b + off))), a)
+    return img
+
+
 def ring_seam_color(deg):
     traveled = 80.0 - deg
     while traveled < 0.0:
         traveled += 360.0
     t = min(traveled / 340.0, 1.0)
-    return lerp(DEEP, BRIGHT, t)
+    return lerp_f(DEEP, BRIGHT, t)
 
 
 def sector_color(u, seam_bright, seam_deep):
-    mid = lerp(DEEP, BRIGHT, 0.5)
+    mid = lerp_f(DEEP, BRIGHT, 0.5)
     if u < 0.3:
         c1, c2, t = seam_bright, BRIGHT, u / 0.3
     elif u < 0.5:
@@ -70,7 +99,7 @@ def sector_color(u, seam_bright, seam_deep):
     else:
         c1, c2, t = DEEP, seam_deep, (u - 0.7) / 0.3
     t = t * t * (3.0 - 2.0 * t)
-    return lerp(c1, c2, t)
+    return lerp_f(c1, c2, t)
 
 
 def sector_image(ox, oy, w, h, deg0, deg1):
@@ -92,13 +121,14 @@ def sector_image(ox, oy, w, h, deg0, deg1):
                 continue
             f = (deg - deg0) / (deg1 - deg0)
             u = 1.0 - f if deg0 < 180 else f
-            px[i, j] = sector_color(u, seam_bright, seam_deep) + (255,)
+            c = sector_color(u, seam_bright, seam_deep)
+            px[i, j] = (round(c[0]), round(c[1]), round(c[2]), 255)
     return img.resize((w, h), Image.LANCZOS)
 
 
 def fade_line(d, x1, y1, x2, y2, ox, oy):
     """3px gold line, brightest centre fading to black ends (v25)."""
-    segs = 80
+    segs = 160  # v38
     for i in range(segs):
         t0, t1 = i / segs, (i + 1) / segs
         mid = (t0 + t1) / 2.0
@@ -112,7 +142,7 @@ def fade_line(d, x1, y1, x2, y2, ox, oy):
 
 
 def make_top():
-    img = sector_image(160, 0, 134, 56, 74, 106)
+    img = dither(sector_image(160, 0, 134, 56, 74, 106))
     img.save(os.path.join(OUT, "static_top.png"))
     print("static_top", img.size, "at (160,0)")
 
@@ -130,7 +160,7 @@ def make_bottom():
             ([(349, 394), (333, 406)], 2, GOLD)]:
         d.line([((x - ox) * SS, (y - oy) * SS) for x, y in pts],
                fill=col + (255,), width=width * SS)
-    img = big.resize((w, h), Image.LANCZOS)
+    img = dither(big.resize((w, h), Image.LANCZOS))
     # FENIX PRO lettering from the LogoFont coverage atlas:
     # F glyph black, P glyph white, drawn at (140,400) on device.
     logo = Image.open(os.path.join(HERE, "resources", "fonts",
@@ -150,7 +180,7 @@ def make_dividers():
     d = ImageDraw.Draw(img)
     fade_line(d, 201, 42, 201, 82, ox, oy)
     fade_line(d, 253, 42, 253, 82, ox, oy)
-    img.resize((w, h), Image.LANCZOS).save(
+    dither(img.resize((w, h), Image.LANCZOS)).save(
         os.path.join(OUT, "div_status.png"))
     print("div_status", (w, h), "at (198,40)")
 
@@ -159,7 +189,7 @@ def make_dividers():
     d = ImageDraw.Draw(img)
     fade_line(d, 44, 302, 410, 302, ox, oy)
     fade_line(d, 227, 312, 227, 352, ox, oy)
-    img.resize((w, h), Image.LANCZOS).save(
+    dither(img.resize((w, h), Image.LANCZOS)).save(
         os.path.join(OUT, "div_rows.png"))
     print("div_rows", (w, h), "at (40,298)")
 
@@ -173,12 +203,12 @@ def time_gradient_color(x):
 
 def metal_ramp(base, t):
     if t < 0.35:
-        return lerp(lerp(base, (255, 243, 196), 0.35),
-                    lerp(base, (255, 255, 255), 0.08), t / 0.35)
+        return lerp_f(lerp_f(base, (255, 243, 196), 0.35),
+                      lerp_f(base, (255, 255, 255), 0.08), t / 0.35)
     if t < 0.6:
-        return lerp(lerp(base, (255, 255, 255), 0.08),
-                    base, (t - 0.35) / 0.25)
-    return lerp(base, (110, 78, 18), (t - 0.6) / 0.4)
+        return lerp_f(lerp_f(base, (255, 255, 255), 0.08),
+                      base, (t - 0.35) / 0.25)
+    return lerp_f(base, (110, 78, 18), (t - 0.6) / 0.4)
 
 
 def make_metal_digits():
@@ -214,7 +244,12 @@ def make_metal_digits():
                 col = metal_ramp(base, j / (cell_h - 1.0))
                 for i in range(cell_w):
                     if cov[i, j]:
-                        px[i, j] = col + (cov[i, j],)
+                        # Bayer dither on the ramp (v38 anti-banding)
+                        off = (_BAYER[j % 4][i % 4] + 0.5) / 16.0 - 0.5
+                        px[i, j] = (max(0, min(255, round(col[0] + off))),
+                                    max(0, min(255, round(col[1] + off))),
+                                    max(0, min(255, round(col[2] + off))),
+                                    cov[i, j])
             atlas.paste(cell, (digit * cell_w, row * cell_h))
     atlas.save(os.path.join(OUT, "metal_digits.png"))
     print("metal_digits", atlas.size, "cell 92x72 rows=positions")

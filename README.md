@@ -1,4 +1,17 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v37)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v38)
+
+v38: finer gradients (user does not care about size). Static
+PNGs re-rendered at 8x supersample (was 4x) with float gradient
+interpolation + ordered Bayer dithering (+-0.5 LSB, opaque
+pixels only) against 8-bit banding; metallic digit ramp dithered
+the same way; static divider fade 80 -> 160 segments. Ring arc
+steps 10deg -> 3deg (cap 114), fade tail 10 -> 28 steps (~1deg),
+dynamic fade dividers 20 -> 48 segments, sector polygon fallback
+0.5deg -> 0.25deg slices, metal-digit fallback 36x2px -> 72x1px.
+Colours/layout identical to v37 (offline check: metal atlas max
+channel diff 1, mean 0.61; bottom plaque mean 0.75, tick edges
+sharper). Not yet device-verified (banding on AMOLED, ring draw
+cost at 3deg steps).
 
 v37: wake-performance. The static layer and metallic time digits
 are pre-rendered PNG images (make_static.py), pasted in one

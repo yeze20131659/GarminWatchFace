@@ -10,7 +10,12 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v37: wake-performance. Static layer (gold sectors,
+// MinimalRing v38: finer gradients everywhere -- static PNGs
+// re-rendered at 8x supersample with Bayer dithering against
+// banding, ring arc steps 10deg -> 3deg, fade tail 10 -> 28
+// steps, dynamic dividers 20 -> 48 segments, sector/metal
+// fallbacks densified. Colours/layout unchanged from v37.
+// v37: wake-performance. Static layer (gold sectors,
 // logo plaque+ticks, fixed dividers) and metallic time digits are
 // pre-rendered PNGs (make_static.py) pasted in one drawBitmap /
 // drawBitmap2 each, replacing 128 sector slices + 3x40 divider
@@ -428,7 +433,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawFadeLine(dc as Graphics.Dc, x1 as Number,
                                  y1 as Number, x2 as Number,
                                  y2 as Number) as Void {
-        var segs = 20; // v37: dynamic lines only; fixed ones are bitmaps
+        var segs = 48; // v38: finer fade (was 20); fixed lines are bitmaps
         dc.setPenWidth(3);
         for (var i = 0; i < segs; i++) {
             var t0 = i.toFloat() / segs;
@@ -498,12 +503,12 @@ class MinimalRingView extends WatchUi.WatchFace {
             var deep = deepColor(color);
             var bright = brightColor(color);
             if (solidDeg > 0.5) {
-                var steps = (solidDeg / 10.0).toNumber();
+                var steps = (solidDeg / 3.0).toNumber();
                 if (steps < 4) { steps = 4; }
-                if (steps > 34) { steps = 34; }
+                if (steps > 114) { steps = 114; }
                 for (var i = 0; i < steps; i++) {
                     var a0 = startDeg - solidDeg * i / steps;
-                    var a1 = startDeg - solidDeg * (i + 1) / steps - 0.7;
+                    var a1 = startDeg - solidDeg * (i + 1) / steps - 0.3;
                     var segCol = lerpColor(deep, bright,
                                            i.toFloat() / steps);
                     dc.setColor(segCol, Graphics.COLOR_TRANSPARENT);
@@ -512,11 +517,11 @@ class MinimalRingView extends WatchUi.WatchFace {
                     drawArcFeather(dc, cx, cy, r, a0, a1, segCol);
                 }
             }
-            var fadeSteps = 10;
+            var fadeSteps = 28; // v38: ~1deg/step tail
             var fadeStart = startDeg - solidDeg;
             for (var i = 0; i < fadeSteps; i++) {
                 var a0 = fadeStart - fadeDeg * i / fadeSteps;
-                var a1 = fadeStart - fadeDeg * (i + 1) / fadeSteps - 0.7;
+                var a1 = fadeStart - fadeDeg * (i + 1) / fadeSteps - 0.3;
                 var fadeCol = lerpColor(bright, 0x000000,
                                         i.toFloat() / fadeSteps);
                 dc.setColor(fadeCol, Graphics.COLOR_TRANSPARENT);
@@ -627,10 +632,10 @@ class MinimalRingView extends WatchUi.WatchFace {
             }
             return;
         }
-        var steps = (deg1 - deg0) * 2;
+        var steps = (deg1 - deg0) * 4; // v38: 0.25deg fallback slices
         for (var i = 0; i < steps; i++) {
-            var d0 = deg0 + i * 0.5;
-            var d1 = d0 + 0.5;
+            var d0 = deg0 + i * 0.25;
+            var d1 = d0 + 0.25;
             var f = (i + 0.5) / steps;
             var u = (deg0 < 180) ? 1.0 - f : f;
             var pts = [];
@@ -882,8 +887,8 @@ class MinimalRingView extends WatchUi.WatchFace {
                                    width as Number) as Void {
         var base = timeGradientColor(cx);
         var top = cy - 36;
-        var slices = 36;
-        var sliceH = 2;
+        var slices = 72; // v38: 1px fallback slices (was 36x2px)
+        var sliceH = 1;
         for (var i = 0; i < slices; i++) {
             var t = i.toFloat() / (slices - 1);
             var col;
