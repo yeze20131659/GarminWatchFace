@@ -1,3 +1,12 @@
 <resources>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
+    <!-- v37 static layer + metallic digits (make_static.py).
+         packingFormat png + automaticPalette false so the gold
+         gradients keep full colour + alpha instead of being
+         palette-quantized to 256 colours with dithering. -->
+    <bitmap id="StaticTop" filename="static_top.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="StaticBottom" filename="static_bottom.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivStatus" filename="div_status.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivRows" filename="div_rows.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="MetalDigits" filename="metal_digits.png" packingFormat="png" automaticPalette="false" dithering="none"/>
 </resources>

@@ -10,7 +10,14 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v36: top battery on gold-filled sector (black
+// MinimalRing v37: wake-performance. Static layer (gold sectors,
+// logo plaque+ticks, fixed dividers) and metallic time digits are
+// pre-rendered PNGs (make_static.py) pasted in one drawBitmap /
+// drawBitmap2 each, replacing 128 sector slices + 3x40 divider
+// segments + 4x36 metal clip slices per wake. Non-gold Customize
+// colours and bitmap-load failure fall back to the v36 drawing.
+// Weather/night/moon/complications cached, refreshed per minute.
+// v36: top battery on gold-filled sector (black
 // inset removed, like bottom plaque), iOS-flat black-outline
 // icon + black number, icon shrunk clear of the outer arc.
 // v35: recovery icon arrowhead clear of arc. v34: logo flank
@@ -116,6 +123,27 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _sectorTop as Graphics.FontType or Null = null;
     hidden var _sectorBottom as Graphics.FontType or Null = null;
 
+    // v37 pre-rendered static layer + metallic digits (make_static.py).
+    hidden var _staticTop as WatchUi.BitmapResource or Null = null;
+    hidden var _staticBottom as WatchUi.BitmapResource or Null = null;
+    hidden var _divStatus as WatchUi.BitmapResource or Null = null;
+    hidden var _divRows as WatchUi.BitmapResource or Null = null;
+    hidden var _metalDigits as WatchUi.BitmapResource or Null = null;
+
+    // v37 caches: refreshed once a minute (or on wake/callback),
+    // not recomputed on every full update.
+    hidden var _cacheMinute as Number = -1;
+    hidden var _forceRefresh as Boolean = true;
+    hidden var _weatherCache as Array or Null = null;
+    hidden var _nightCache as Boolean or Null = null;
+    hidden var _moonDay as Number = -1;
+    hidden var _moonPhase as Float = 0.0;
+    hidden var _digitWidths as Array or Null = null;
+    hidden var _colonWidth as Number = 0;
+    hidden var _kanjiFontCache as Graphics.FontType or Null = null;
+    hidden var _battTextCache as String = "";
+    hidden var _battWidthCache as Number = 0;
+
     // Colon clip region for the breathing-colon partial update.
     hidden var _colonX as Number = 0;
     hidden var _colonY as Number = 0;
@@ -179,6 +207,28 @@ class MinimalRingView extends WatchUi.WatchFace {
             _sectorBottom = WatchUi.loadResource(
                 $.Rez.Fonts.SectorFontBottom) as FontResource;
         } catch (e) { _sectorBottom = null; }
+        // Static-layer bitmaps load independently too; any failure
+        // leaves null and that piece falls back to code drawing.
+        try {
+            _staticTop = WatchUi.loadResource($.Rez.Drawables.StaticTop)
+                as BitmapResource;
+        } catch (e) { _staticTop = null; }
+        try {
+            _staticBottom = WatchUi.loadResource(
+                $.Rez.Drawables.StaticBottom) as BitmapResource;
+        } catch (e) { _staticBottom = null; }
+        try {
+            _divStatus = WatchUi.loadResource($.Rez.Drawables.DivStatus)
+                as BitmapResource;
+        } catch (e) { _divStatus = null; }
+        try {
+            _divRows = WatchUi.loadResource($.Rez.Drawables.DivRows)
+                as BitmapResource;
+        } catch (e) { _divRows = null; }
+        try {
+            _metalDigits = WatchUi.loadResource(
+                $.Rez.Drawables.MetalDigits) as BitmapResource;
+        } catch (e) { _metalDigits = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -264,6 +314,7 @@ class MinimalRingView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         _sleep = false;
+        _forceRefresh = true;
         refreshComplications();
         WatchUi.requestUpdate();
     }
@@ -303,11 +354,19 @@ class MinimalRingView extends WatchUi.WatchFace {
 
     function onUpdate(dc as Graphics.Dc) as Void {
         try {
-            // Re-read complications on every full update (once a minute
-            // plus wake), not only onShow/callback: on a fresh watch
-            // Body Battery may be null at onShow and appear later, and
-            // a missed change callback must not leave "--" stuck.
-            refreshComplications();
+            // Complications/weather refresh once a minute, on wake
+            // (onExitSleep sets _forceRefresh) and on change
+            // callbacks -- not on every full update. A missed
+            // callback still self-heals within a minute, and a
+            // Body Battery that appears after onShow is picked up.
+            var minute = System.getClockTime().min;
+            if (_forceRefresh || minute != _cacheMinute) {
+                _cacheMinute = minute;
+                _forceRefresh = false;
+                _weatherCache = null;
+                _nightCache = null;
+                refreshComplications();
+            }
             drawFace(dc);
         } catch (e) {
             // Last-resort fallback: never show the IQ! error screen.
@@ -369,7 +428,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function drawFadeLine(dc as Graphics.Dc, x1 as Number,
                                  y1 as Number, x2 as Number,
                                  y2 as Number) as Void {
-        var segs = 40;
+        var segs = 20; // v37: dynamic lines only; fixed ones are bitmaps
         dc.setPenWidth(3);
         for (var i = 0; i < segs; i++) {
             var t0 = i.toFloat() / segs;
@@ -439,9 +498,9 @@ class MinimalRingView extends WatchUi.WatchFace {
             var deep = deepColor(color);
             var bright = brightColor(color);
             if (solidDeg > 0.5) {
-                var steps = (solidDeg / 7.0).toNumber();
+                var steps = (solidDeg / 10.0).toNumber();
                 if (steps < 4) { steps = 4; }
-                if (steps > 48) { steps = 48; }
+                if (steps > 34) { steps = 34; }
                 for (var i = 0; i < steps; i++) {
                     var a0 = startDeg - solidDeg * i / steps;
                     var a1 = startDeg - solidDeg * (i + 1) / steps - 0.7;
@@ -453,7 +512,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                     drawArcFeather(dc, cx, cy, r, a0, a1, segCol);
                 }
             }
-            var fadeSteps = 12;
+            var fadeSteps = 10;
             var fadeStart = startDeg - solidDeg;
             for (var i = 0; i < fadeSteps; i++) {
                 var a0 = fadeStart - fadeDeg * i / fadeSteps;
@@ -613,7 +672,11 @@ class MinimalRingView extends WatchUi.WatchFace {
         // so the icon's top-left corner clears the sector outer
         // arc (user photo: it pressed on the arc) even at 100:
         // groupX=177, corner (177,13), arc edge there y~10.7.
-        drawSector(dc, cx, cy, 222, 194, 74, 106, color);
+        if (color == GOLD && _staticTop != null) {
+            dc.drawBitmap(160, 0, _staticTop);
+        } else {
+            drawSector(dc, cx, cy, 222, 194, 74, 106, color);
+        }
         var fillColor = 0x2EE66B;
         if (battery < 15.0) {
             fillColor = 0xEB3C46;
@@ -622,7 +685,11 @@ class MinimalRingView extends WatchUi.WatchFace {
         }
         var battFont = fontOr(_fontBatt, Graphics.FONT_XTINY);
         var battText = battery.toNumber().toString();
-        var battTw = dc.getTextWidthInPixels(battText, battFont);
+        if (!battText.equals(_battTextCache)) {
+            _battTextCache = battText;
+            _battWidthCache = dc.getTextWidthInPixels(battText, battFont);
+        }
+        var battTw = _battWidthCache;
         // Group: icon 26 + nub 3 + gap 5 + number; centred x=227.
         var groupX = 227 - (34 + battTw) / 2;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
@@ -654,6 +721,11 @@ class MinimalRingView extends WatchUi.WatchFace {
     // black, P=PRO drawn white). Drawn last so it covers the
     // bottom gauge tick, as in the preview.
     hidden function drawLogoSector(dc as Graphics.Dc) as Void {
+        if (Settings.ringColor() == GOLD && _staticBottom != null) {
+            // Plaque + FENIX PRO + flank ticks in one paste.
+            dc.drawBitmap(96, 390, _staticBottom);
+            return;
+        }
         drawSector(dc, 227, 227, 222, 194, 244, 296,
                    Settings.ringColor());
         // Small gold ticks flanking the bottom sector (reference),
@@ -744,7 +816,11 @@ class MinimalRingView extends WatchUi.WatchFace {
             // matched to the digit height; both center-aligned on y=72
             // and the combined width centered as one unit (y=96,
             // hairlines either side, reference image).
-            var kFont = kanjiFont(dc, dc.getFontHeight(_fontDate));
+            if (_kanjiFontCache == null) {
+                _kanjiFontCache = kanjiFont(dc,
+                                            dc.getFontHeight(_fontDate));
+            }
+            var kFont = _kanjiFontCache;
             var mdW = dc.getTextWidthInPixels(md, _fontDate);
             var dowW = dc.getTextWidthInPixels(dow, kFont);
             // Ink centering (v26): Audiowide digits have no side
@@ -840,12 +916,20 @@ class MinimalRingView extends WatchUi.WatchFace {
         // "4" close). Colon stays dead centre x=227; HH right edge
         // and MM left edge are fixed, digit widths only move the
         // outer digits. Time centre y=178 (date/status above).
-        var colonW = dc.getTextWidthInPixels(":", font);
+        if (_digitWidths == null) {
+            _colonWidth = dc.getTextWidthInPixels(":", font);
+            _digitWidths = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            for (var d = 0; d < 10; d++) {
+                _digitWidths[d] = dc.getTextWidthInPixels(
+                    d.toString(), font);
+            }
+        }
+        var colonW = _colonWidth;
         var widths = [0, 0, 0, 0];
         var idx = [0, 1, 3, 4];
         for (var i = 0; i < 4; i++) {
-            widths[i] = dc.getTextWidthInPixels(
-                text.substring(idx[i], idx[i] + 1), font);
+            var dv = text.substring(idx[i], idx[i] + 1).toNumber();
+            widths[i] = (dv != null) ? _digitWidths[dv] : 0;
         }
         // Tabular digit cells (v27 audit): hug-the-colon layout
         // centred the colon but the whole time drifted with
@@ -859,9 +943,22 @@ class MinimalRingView extends WatchUi.WatchFace {
         var centers = [227 - inner - cell - 2, 227 - inner,
                        227 + inner, 227 + inner + cell + 2];
         for (var i = 0; i < 4; i++) {
-            drawMetalDigit(dc, centers[i], 182, font,
-                           text.substring(idx[i], idx[i] + 1),
-                           widths[i]);
+            var dv2 = text.substring(idx[i], idx[i] + 1).toNumber();
+            if (_metalDigits != null && dv2 != null) {
+                // Pre-rendered metallic digit (make_static.py):
+                // atlas row = position (Plan B base colour),
+                // column = digit, cell 92x72 at (centre-46,146).
+                dc.drawBitmap2(centers[i] - 46, 146, _metalDigits, {
+                    :bitmapX => dv2 * 92,
+                    :bitmapY => i * 72,
+                    :bitmapWidth => 92,
+                    :bitmapHeight => 72
+                });
+            } else {
+                drawMetalDigit(dc, centers[i], 182, font,
+                               text.substring(idx[i], idx[i] + 1),
+                               widths[i]);
+            }
         }
         // Colon drawn separately so it can breathe in partial updates;
         // clip fixed at screen center (colon ink shifted up in
@@ -899,8 +996,12 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawStatusIcon(dc, 175, 62, "B", notif > 0);
         drawStatusIcon(dc, 227, 62, "A", alarms > 0);
         drawStatusIcon(dc, 279, 62, "T", connected);
-        drawFadeLine(dc, 201, 42, 201, 82);
-        drawFadeLine(dc, 253, 42, 253, 82);
+        if (_divStatus != null) {
+            dc.drawBitmap(198, 40, _divStatus);
+        } else {
+            drawFadeLine(dc, 201, 42, 201, 82);
+            drawFadeLine(dc, 253, 42, 253, 82);
+        }
     }
 
     hidden function drawStatusIcon(dc as Graphics.Dc, cx as Number,
@@ -991,8 +1092,12 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawFadeLine(dc, (bHr[1] + bRec[0]) / 2, 242,
                      (bHr[1] + bRec[0]) / 2, 294);
 
-        // Horizontal rule between the rows, fading at both ends.
-        drawFadeLine(dc, 44, 302, 410, 302);
+        // Horizontal rule + row-2 divider: static bitmap when
+        // loaded (drawn after row 2 below via _divRows), else
+        // fade lines here and after row 2.
+        if (_divRows == null) {
+            drawFadeLine(dc, 44, 302, 410, 302);
+        }
 
         // Row 2 (y=334): precipitation / Body Battery. Module
         // centres are derived from text widths so the inner
@@ -1006,7 +1111,11 @@ class MinimalRingView extends WatchUi.WatchFace {
                    rainText, RAIN_TINT, 3, cond);
         drawModule(dc, font, 227 + 42 + (36 + bbTw) / 2, 334,
                    bbText, BB_BLUE, 4, cond);
-        drawFadeLine(dc, 227, 312, 227, 352);
+        if (_divRows != null) {
+            dc.drawBitmap(40, 298, _divRows);
+        } else {
+            drawFadeLine(dc, 227, 312, 227, 352);
+        }
     }
 
     // Icon+number module centred as a unit on (cx, cy): icon slot
@@ -1052,10 +1161,16 @@ class MinimalRingView extends WatchUi.WatchFace {
         var cx = 227;
         var cy = 382;
         var r = 20;
-        var ageDays = (Time.now().value() - 947182440) / 86400.0;
-        var phase = ageDays / 29.53059;
-        phase = phase - phase.toNumber(); // fractional part
-        if (phase < 0.0) { phase += 1.0; }
+        var epochDay = Time.now().value() / 86400;
+        if (epochDay != _moonDay) {
+            _moonDay = epochDay;
+            var ageDays = (Time.now().value() - 947182440) / 86400.0;
+            var p = ageDays / 29.53059;
+            p = p - p.toNumber(); // fractional part
+            if (p < 0.0) { p += 1.0; }
+            _moonPhase = p;
+        }
+        var phase = _moonPhase;
         dc.setColor(MOON_DARK, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(cx, cy, r);
         var cosT = Math.cos(2.0 * 3.14159 * phase);
@@ -1131,7 +1246,17 @@ class MinimalRingView extends WatchUi.WatchFace {
     // ---- weather ----------------------------------------------------------
 
     // Returns [precipitationChance or Null, condition or -1].
+    // Cached; invalidated once a minute in onUpdate.
     hidden function readWeather() as Array {
+        if (_weatherCache != null) {
+            return _weatherCache;
+        }
+        var result = readWeatherUncached();
+        _weatherCache = result;
+        return result;
+    }
+
+    hidden function readWeatherUncached() as Array {
         var rain = null;
         var cond = -1;
         var cur = null;
@@ -1169,6 +1294,15 @@ class MinimalRingView extends WatchUi.WatchFace {
     }
 
     hidden function isNight() as Boolean {
+        if (_nightCache != null) {
+            return _nightCache;
+        }
+        var night = isNightUncached();
+        _nightCache = night;
+        return night;
+    }
+
+    hidden function isNightUncached() as Boolean {
         // Prefer real sunrise/sunset for the weather observation location.
         try {
             var cur = Weather.getCurrentConditions();

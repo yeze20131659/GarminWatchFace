@@ -1,4 +1,28 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v36)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v37)
+
+v37: wake-performance. The static layer and metallic time digits
+are pre-rendered PNG images (make_static.py), pasted in one
+drawBitmap/drawBitmap2 each instead of redrawn piece by piece on
+every wake: top gold sector (static_top.png at 160,0), bottom
+plaque + FENIX PRO + flank ticks (static_bottom.png at 96,390),
+fixed dividers (div_status.png, div_rows.png), and metallic
+digits 0-9 per position (metal_digits.png atlas, cell 92x72,
+row = digit position for the Plan B base colour). Colours
+replicate the v29 seam-anchored sector gradient and the metallic
+ramp formulas exactly; bitmaps use packingFormat="png" +
+automaticPalette="false" so gradients are not palette-quantized.
+Non-gold Customize colours (and low-battery red top sector) and
+any bitmap-load failure fall back to the v36 slice drawing, which
+is retained. Dynamic fade lines (date sides, row-1 dividers) drop
+40 -> 20 segments; ring arc segments 7deg -> 10deg steps.
+Weather/night/moon-phase/complications are cached and refreshed
+once a minute, on wake, or on complication callbacks; digit/date
+text widths cached. Estimated draw operations per full update
+~910 -> ~240. To change static artwork: edit make_static.py,
+re-run it, ./build.sh (origins/sizes mirrored in
+MinimalRingView.mc). .prg grows 47,724 -> 148,508 bytes (baked
+images); not yet device-verified (bitmap colour/alpha fidelity,
+graphics-pool memory, wake speed).
 
 v36: top battery restyled to match the bottom plaque — gold
 gradient sector fill (black inset removed), iOS-flat battery
