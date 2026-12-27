@@ -1,4 +1,8 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v33)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v34)
+
+v34: FENIX PRO flank ticks re-angled parallel to the arc tangent
+at their position (centre r=207, 33.4° from horizontal; the old
+24° predated the v31 plaque widening).
 
 v33: EMERGENCY revert of v32 sector glyphs. On device v32 was
 completely broken: top/bottom gold sectors gone (only outline

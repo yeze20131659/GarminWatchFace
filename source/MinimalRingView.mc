@@ -10,7 +10,9 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v33: emergency revert of v32 sector glyphs.
+// MinimalRing v34: logo flank ticks parallel to arc tangent
+// (33.4 deg at r=207, was stale 24 deg after v31 plaque widening).
+// v33: emergency revert of v32 sector glyphs.
 // v32 cropped/PUA/offset glyphs vanished on device (sectors
 // gone, outline boxes, FENIX invisible). Back to v31 whole-
 // canvas glyphs, ordinary ASCII ids, fixed origin; only the
@@ -680,17 +682,22 @@ class MinimalRingView extends WatchUi.WatchFace {
                    Settings.ringColor());
         // Small gold ticks flanking the bottom sector (reference),
         // moved outward in v31 clear of the widened plaque.
+        // v34: tick angle = arc tangent at its position. Centre
+        // (113,400) is r=207 from (227,227), 33.4 deg left of
+        // bottom, so the tangent tilts 33.4 deg from horizontal
+        // (was 24 deg, stale from the pre-v31 narrower plaque);
+        // 20px long, mirrored right.
         // Feathered ticks (v30): wide dark-gold under-stroke +
         // gold centre softens the diagonal edges (no Dc AA).
         dc.setColor(lerpColor(GOLD, 0x000000, 0.55),
                     Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(4);
-        dc.drawLine(104, 396, 122, 404);
-        dc.drawLine(350, 396, 332, 404);
+        dc.drawLine(105, 394, 121, 406);
+        dc.drawLine(349, 394, 333, 406);
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        dc.drawLine(104, 396, 122, 404);
-        dc.drawLine(350, 396, 332, 404);
+        dc.drawLine(105, 394, 121, 406);
+        dc.drawLine(349, 394, 333, 406);
         dc.setPenWidth(1);
         if (_logo != null) {
             dc.setColor(Graphics.COLOR_BLACK,
