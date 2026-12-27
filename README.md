@@ -1,4 +1,14 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v28)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v29)
+
+v29: sector/ring joins softened (user: seam too hard). Sector
+gradient endpoints are anchored to the ring gradient colour at
+each seam angle (position along the 340-degree sweep from the
+80-degree start), and inside a smooth multi-stop blend
+(seam -> bright at 30% -> mid at 50% -> deep at 70% -> seam,
+smoothstep between stops, 0.5-degree slices) keeps the v28
+bright-left / deep-right halves while widening the transition
+into each seam. Bottom sector ends now meet the ring's mid-gold
+instead of jumping from full bright/deep. Ring unchanged.
 
 v28: top/bottom sector gradients now spread deep->bright evenly
 over each sector's own angle range (dark and bright halves,

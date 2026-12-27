@@ -10,8 +10,10 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v28: sector gradients span each sector's own angle
-// range (deep/bright halves), not the full ring sweep. v27:
+// MinimalRing v29: sector gradient endpoints anchored to the ring
+// colour at each seam, smooth multi-stop blend inside (deep/bright
+// halves kept), so sector/ring joins have no hard colour step.
+// v28: sector gradients span each sector's own angle range. v27:
 // full centre-alignment audit (see README table):
 // tabular time cells so colon AND whole time centre on x=227,
 // status row lowered clear of the battery sector, row-2 gap
@@ -426,6 +428,46 @@ class MinimalRingView extends WatchUi.WatchFace {
         return Settings.ringColor();
     }
 
+    // Ring gradient colour at a given angle: position along the
+    // 340-degree sweep from the 80-degree start, deep -> bright.
+    // Used to anchor sector gradient endpoints to the adjacent
+    // ring colour at each seam (v29).
+    hidden function ringSeamColor(deg as Number,
+                                  color as Number) as Number {
+        var traveled = 80.0 - deg;
+        while (traveled < 0.0) { traveled += 360.0; }
+        var t = traveled / 340.0;
+        if (t > 1.0) { t = 1.0; }
+        return lerpColor(deepColor(color), brightColor(color), t);
+    }
+
+    // Smooth multi-stop sector gradient (v29): u 0 = bright side,
+    // 1 = deep side. Stops: seam colour at both ends (matches the
+    // ring, no hard step), bright at u=0.3, mid at 0.5, deep at
+    // 0.7; smoothstep between stops widens the transition so the
+    // blend into each seam is gradual, halves stay bright/deep.
+    hidden function sectorGradientColor(u as Float,
+                                        seamBright as Number,
+                                        bright as Number,
+                                        mid as Number,
+                                        deep as Number,
+                                        seamDeep as Number) as Number {
+        var c1;
+        var c2;
+        var t;
+        if (u < 0.3) {
+            c1 = seamBright; c2 = bright; t = u / 0.3;
+        } else if (u < 0.5) {
+            c1 = bright; c2 = mid; t = (u - 0.3) / 0.2;
+        } else if (u < 0.7) {
+            c1 = mid; c2 = deep; t = (u - 0.5) / 0.2;
+        } else {
+            c1 = deep; c2 = seamDeep; t = (u - 0.7) / 0.3;
+        }
+        t = t * t * (3.0 - 2.0 * t);
+        return lerpColor(c1, c2, t);
+    }
+
     // Annular sector extension of the outer ring (v15, user sketch):
     // one circle with an inward extension -- outer arc is the ring's
     // outer edge (r=222), inner arc concentric, radial sides. Sampled
@@ -439,26 +481,32 @@ class MinimalRingView extends WatchUi.WatchFace {
                                rInner as Number, deg0 as Number,
                                deg1 as Number,
                                color as Number) as Void {
-        // Gradient fill (v28): deep->bright spread evenly over the
-        // sector's OWN angle range, so dark and bright each take
-        // about half the sector with the transition at its midpoint
-        // (v20 mapped by full-ring angle, which left the top sector
-        // almost all bright with a dark sliver at the right edge).
-        // Direction unchanged: top sector deep at right (ring start)
-        // to bright at left (ring tail), matching the ring colours
-        // at both seams; bottom sector bright at left to deep at
-        // right. Independent of battery %.
+        // Gradient fill (v29): endpoints anchored to the ring
+        // colour at each seam (ring gradient position at that
+        // angle), so the sector/ring join has no hard colour
+        // step; inside, a smooth multi-stop blend still reaches
+        // bright over the left half and deep over the right half
+        // (v28 halves), transition widened across the middle.
+        // Top sector: deep right (ring start) to bright left
+        // (ring tail). Bottom: bright left to deep right.
+        // Independent of battery %.
         var deep = deepColor(color);
         var bright = brightColor(color);
-        var steps = deg1 - deg0;
+        var mid = lerpColor(deep, bright, 0.5);
+        // Seam colours: bright-side edge and deep-side edge.
+        var seamBright = ringSeamColor(
+            (deg0 < 180) ? deg1 : deg0, color);
+        var seamDeep = ringSeamColor(
+            (deg0 < 180) ? deg0 : deg1, color);
+        var steps = (deg1 - deg0) * 2;
         for (var i = 0; i < steps; i++) {
-            var d0 = deg0 + i;
-            var d1 = d0 + 1;
+            var d0 = deg0 + i * 0.5;
+            var d1 = d0 + 0.5;
             var f = (i + 0.5) / steps;
-            // Top sector (deg0 < 180): angle grows right->left, so
-            // t = f runs deep (right) to bright (left). Bottom
-            // sector: angle grows left->right, t = 1 - f.
-            var t = (deg0 < 180) ? f : 1.0 - f;
+            // u: 0 at bright side, 1 at deep side. Top sector
+            // angle grows right(deep)->left(bright): u = 1 - f.
+            // Bottom angle grows left(bright)->right(deep): u = f.
+            var u = (deg0 < 180) ? 1.0 - f : f;
             var pts = [];
             var angs = [d0, d1];
             for (var k = 0; k < 2; k++) {
@@ -471,7 +519,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                 pts.add([cx + (rInner * Math.cos(a)).toNumber(),
                          cy - (rInner * Math.sin(a)).toNumber()]);
             }
-            dc.setColor(lerpColor(deep, bright, t),
+            dc.setColor(sectorGradientColor(u, seamBright, bright, mid, deep, seamDeep),
                         Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon(pts);
         }
