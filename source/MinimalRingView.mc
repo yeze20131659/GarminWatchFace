@@ -65,6 +65,8 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _sleep as Boolean = false;
     hidden var _bbId as Complications.Id or Null = null;
     hidden var _hrId as Complications.Id or Null = null;
+    hidden var _recoveryId as Complications.Id or Null = null;
+    hidden var _recoveryMinutes as Number or Null = null;
     hidden var _bodyBattery as Number or Null = null;
     hidden var _heartRate as Number or Null = null;
 
@@ -95,6 +97,12 @@ class MinimalRingView extends WatchUi.WatchFace {
                 Complications.COMPLICATION_TYPE_HEART_RATE);
         } catch (e) {
             _hrId = null;
+        }
+        try {
+            _recoveryId = new Complications.Id(
+                Complications.COMPLICATION_TYPE_RECOVERY_TIME);
+        } catch (e) {
+            _recoveryId = null;
         }
     }
 
@@ -161,6 +169,9 @@ class MinimalRingView extends WatchUi.WatchFace {
             if (_hrId != null) {
                 Complications.subscribeToUpdates(_hrId);
             }
+            if (_recoveryId != null) {
+                Complications.subscribeToUpdates(_recoveryId);
+            }
         } catch (e) {
         }
         refreshComplications();
@@ -181,6 +192,8 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden function refreshComplications() as Void {
         _bodyBattery = complicationValue(_bbId);
         _heartRate = complicationValue(_hrId);
+        // Garmin Recovery Time complication is reported in minutes.
+        _recoveryMinutes = complicationValue(_recoveryId);
     }
 
     hidden function complicationValue(id as Complications.Id or Null)
@@ -702,6 +715,12 @@ class MinimalRingView extends WatchUi.WatchFace {
             hr = fallbackHeartRate();
         }
         var hrText = (hr != null && hr > 0) ? hr.toString() : "--";
+        var recoveryText = "--h";
+        if (_recoveryMinutes != null && _recoveryMinutes >= 0) {
+            // Round up so a remaining partial hour never displays 0h.
+            var recoveryHours = ((_recoveryMinutes + 59) / 60).toNumber();
+            recoveryText = recoveryHours.toString() + "h";
+        }
 
         var weather = readWeather();
         var rain = numOrNull(weather[0]);
@@ -732,6 +751,13 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawHeartIcon(dc, 259, 264, HEART_RED);
         dc.setColor(HEART_RED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(287, 264, font, hrText,
+                    Graphics.TEXT_JUSTIFY_LEFT |
+                    Graphics.TEXT_JUSTIFY_VCENTER);
+        // Recovery time: compact clock glyph + gold hour label at far right.
+        // This is an icon, not a Body Battery arc/track.
+        drawRecoveryIcon(dc, 346, 264);
+        dc.setColor(MOON_LIT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(367, 264, font, recoveryText,
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
 
@@ -1083,6 +1109,21 @@ class MinimalRingView extends WatchUi.WatchFace {
         dc.fillCircle(cx + 6, cy - 4, 7);
         dc.fillPolygon([[cx - 12, cy - 1], [cx + 12, cy - 1],
                         [cx, cy + 14]]);
+    }
+
+    // Recovery-time clock icon (simple pictogram; no circular gauge).
+    hidden function drawRecoveryIcon(dc as Graphics.Dc,
+                                     cx as Number,
+                                     cy as Number) as Void {
+        dc.setColor(MOON_LIT, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy, 11);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy, 8);
+        dc.setColor(MOON_LIT, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(cx, cy - 5, cx, cy);
+        dc.drawLine(cx, cy, cx + 4, cy + 3);
+        dc.setPenWidth(1);
     }
 
     // Body Battery: blue person-battery (v19,
