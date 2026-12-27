@@ -10,7 +10,10 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v31: bottom gold plaque widened
+// MinimalRing v32: sector gradient slices 16 -> 64/sector
+// (user: bottom plaque gradient looked like colour blocks;
+// ~3px slices, colour step <= ~3/255, cropped glyph atlas).
+// v31: bottom gold plaque widened
 // 251..289 -> 244..296 deg so FENIX PRO clears the edges
 // (SectorFont regenerated, canvas 196x56); ticks moved out.
 // v30: full-component AA audit -- sectors/black
@@ -530,20 +533,23 @@ class MinimalRingView extends WatchUi.WatchFace {
         var seamDeep = ringSeamColor(
             (deg0 < 180) ? deg0 : deg1, color);
         if (_sectorFont != null) {
-            // v30: pre-rendered AA coverage slices (make_sectors.py,
-            // 16 slices/sector, canvas 196x56). Same gradient colour
-            // per slice centre as the polygon version, smooth edges.
-            var chars = (deg0 < 180) ? "abcdefghijklmnop"
-                                     : "ABCDEFGHIJKLMNOP";
+            // v30 AA coverage slices, v32 densified 16 -> 64
+            // slices/sector (make_sectors.py, PUA glyph ids
+            // U+E000 top / U+E100 bottom, cropped glyphs with
+            // offsets in a 196x56 canvas). 16 flat-colour slices
+            // banded visibly on the 52-degree bottom plaque;
+            // 64 slices are ~3px wide with <= ~3/255 colour
+            // steps. Same gradient colour per slice centre.
+            var base = (deg0 < 180) ? 0xE000 : 0xE100;
             var oy = (deg0 < 180) ? 0 : 398;
-            for (var i = 0; i < 16; i++) {
-                var f = (i + 0.5) / 16.0;
+            for (var i = 0; i < 64; i++) {
+                var f = (i + 0.5) / 64.0;
                 var u = (deg0 < 180) ? 1.0 - f : f;
                 dc.setColor(sectorGradientColor(u, seamBright, bright,
                                                 mid, deep, seamDeep),
                             Graphics.COLOR_TRANSPARENT);
                 dc.drawText(129, oy, _sectorFont,
-                            chars.substring(i, i + 1),
+                            (base + i).toChar().toString(),
                             Graphics.TEXT_JUSTIFY_LEFT);
             }
             return;

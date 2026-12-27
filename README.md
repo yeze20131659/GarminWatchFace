@@ -1,4 +1,16 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v31)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v32)
+
+v32: sector gradient slices densified 16 -> 64 per sector
+(user: bottom plaque gradient looked like colour blocks patched
+together, time gradient fine). 16 flat setColor slices stepped
+~3.25 deg / ~12px per colour on the 52-degree plaque; 64 slices
+are ~0.8 deg / ~3px with <= ~3/255 colour steps, below visible
+banding. Top sector densified likewise; black inset stays 16
+(solid, no gradient). Glyphs cropped to ink bbox with offsets
+(PUA ids U+E000 top / U+E100 bottom, make_sectors.py) so the
+atlas stays small -- .prg actually shrank 44,796 -> 41,948
+bytes. Customize colours + v29 seam-anchored gradient kept.
+Draw cost: 144 tiny glyph draws per full update (1/min), nil.
 
 v31: bottom gold plaque widened 251..289 -> 244..296 deg
 (7 deg each side, user: F and O of FENIX PRO too tight against
