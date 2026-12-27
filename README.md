@@ -1,4 +1,13 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v27)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v28)
+
+v28: top/bottom sector gradients now spread deep->bright evenly
+over each sector's own angle range (dark and bright halves,
+transition at the sector midpoint) instead of mapping by
+full-ring angle, which left the battery frame almost all bright
+with a dark sliver at the right edge (user feedback). Direction
+unchanged: top deep right -> bright left (matching ring start /
+tail colours at the seams), bottom bright left -> deep right.
+Ring gradient itself unchanged. Sectors drawn in 1-degree slices.
 
 v27: full centre-alignment audit (user: time/data rows looked
 off-centre, bluetooth glued to battery frame). Time digits now

@@ -10,7 +10,9 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v27: full centre-alignment audit (see README table):
+// MinimalRing v28: sector gradients span each sector's own angle
+// range (deep/bright halves), not the full ring sweep. v27:
+// full centre-alignment audit (see README table):
 // tabular time cells so colon AND whole time centre on x=227,
 // status row lowered clear of the battery sector, row-2 gap
 // centred by construction. v25: device-photo fixes -- gradient-fade 2px gold
@@ -437,24 +439,26 @@ class MinimalRingView extends WatchUi.WatchFace {
                                rInner as Number, deg0 as Number,
                                deg1 as Number,
                                color as Number) as Void {
-        // Gradient fill (v20): colour by fixed angle mapping of the
-        // ring gradient -- deep at the ring start (Garmin 80 deg)
-        // brightening clockwise over the 340 deg sweep to bright at
-        // the tail (100 deg), independent of battery %. Top sector
-        // 80..100 thus runs deep (right) to bright (left); bottom
-        // 251..289 runs bright (left) to deeper (right), continuous
-        // with the ring on both sides.
+        // Gradient fill (v28): deep->bright spread evenly over the
+        // sector's OWN angle range, so dark and bright each take
+        // about half the sector with the transition at its midpoint
+        // (v20 mapped by full-ring angle, which left the top sector
+        // almost all bright with a dark sliver at the right edge).
+        // Direction unchanged: top sector deep at right (ring start)
+        // to bright at left (ring tail), matching the ring colours
+        // at both seams; bottom sector bright at left to deep at
+        // right. Independent of battery %.
         var deep = deepColor(color);
         var bright = brightColor(color);
-        var steps = (deg1 - deg0) / 2;
+        var steps = deg1 - deg0;
         for (var i = 0; i < steps; i++) {
-            var d0 = deg0 + i * 2;
-            var d1 = d0 + 2;
-            var mid = (d0 + d1) / 2.0;
-            var travelled = 80.0 - mid;
-            while (travelled < 0.0) { travelled += 360.0; }
-            var t = travelled / 340.0;
-            if (t > 1.0) { t = 1.0; }
+            var d0 = deg0 + i;
+            var d1 = d0 + 1;
+            var f = (i + 0.5) / steps;
+            // Top sector (deg0 < 180): angle grows right->left, so
+            // t = f runs deep (right) to bright (left). Bottom
+            // sector: angle grows left->right, t = 1 - f.
+            var t = (deg0 < 180) ? f : 1.0 - f;
             var pts = [];
             var angs = [d0, d1];
             for (var k = 0; k < 2; k++) {
