@@ -1056,9 +1056,12 @@ class MinimalRingView extends WatchUi.WatchFace {
     // v21: restrained gold hairline separates the two data rows,
     // adding hierarchy without competing with the large time.
     hidden function drawAccentRules(dc as Graphics.Dc, w as Number) as Void {
-        dc.setColor(0x5A4623, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0x49381D, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
-        dc.drawLine(60, 295, w - 60, 295);
+        // Two short rules frame the left/right data modules; keep the
+        // centre gap clear so the divider aligns with the colon and moon.
+        dc.drawLine(62, 295, 196, 295);
+        dc.drawLine(258, 295, w - 62, 295);
         dc.setPenWidth(1);
     }
 
