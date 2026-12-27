@@ -287,6 +287,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawTime(dc, w, clock);
         drawStatusIcons(dc);
         drawDataRows(dc);
+        drawAccentRules(dc, w);
         drawMoon(dc);
         drawLogoSector(dc);
     }
@@ -434,7 +435,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         if (frac < 0.0) { frac = 0.0; }
         if (frac > 1.0) { frac = 1.0; }
         var color = ringColor(battery);
-        drawRingArc(dc, cx, cy, 219, 6, 80, 340.0, frac, color);
+        drawRingArc(dc, cx, cy, 219, 4, 80, 340.0, frac, color);
 
         // Top gold sector (inner r=194), gradient-filled, with a
         // hollow battery slot cut into it (v20, render_v19d.py):
@@ -550,6 +551,13 @@ class MinimalRingView extends WatchUi.WatchFace {
             var mdW = dc.getTextWidthInPixels(md, _fontDate);
             var dowW = dc.getTextWidthInPixels(dow, kFont);
             var x = (w - mdW - dowW) / 2;
+            dc.setColor(0x6E572A, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(1);
+            if (x > 72) { dc.drawLine(62, 72, x - 12, 72); }
+            if (x + mdW + dowW < w - 72) {
+                dc.drawLine(x + mdW + dowW + 12, 72, w - 62, 72);
+            }
+            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, 72, _fontDate, md,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
@@ -1042,6 +1050,15 @@ class MinimalRingView extends WatchUi.WatchFace {
             drawCloud(dc, cx - 6, cy + 6, 0.45, CLOUD_GREY);
             drawCloud(dc, cx + 6, cy - 5, 0.48, CLOUD_WHITE);
         }
+        dc.setPenWidth(1);
+    }
+
+    // v21: restrained gold hairline separates the two data rows,
+    // adding hierarchy without competing with the large time.
+    hidden function drawAccentRules(dc as Graphics.Dc, w as Number) as Void {
+        dc.setColor(0x5A4623, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        dc.drawLine(60, 295, w - 60, 295);
         dc.setPenWidth(1);
     }
 
