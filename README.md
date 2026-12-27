@@ -1,4 +1,10 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v34)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v35)
+
+v35: recovery icon redrawn — the arrowhead triangle overlapped
+the arc. Now a 270° arc with the gap on the right and the
+arrowhead at the top pointing right, base clear of the arc end
+(offline enlarged render checked, no overlap). Same cell, size
+and gold colour; only IconFont glyph R changed.
 
 v34: FENIX PRO flank ticks re-angled parallel to the arc tangent
 at their position (centre r=207, 33.4° from horizontal; the old

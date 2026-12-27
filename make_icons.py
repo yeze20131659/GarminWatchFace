@@ -103,13 +103,21 @@ def person_battery():
 
 def recovery():
     img, d = canvas()
-    # circular arrow: open arc + arrowhead at upper right
-    d.arc([(CX - 11) * S, (CY - 11) * S, (CX + 11) * S,
-           (CY + 11) * S], start=300, end=210, fill=255,
-          width=int(3.5 * S))
-    d.polygon([((CX + 13) * S, (CY - 13) * S),
-               ((CX + 3) * S, (CY - 12) * S),
-               ((CX + 11) * S, (CY - 3) * S)], fill=255)
+    # circular arrow (v35): 270deg arc with the gap on the right,
+    # arrowhead at the top pointing right, clear of the arc end
+    # (the old triangle overlapped the arc). Arc end at top is
+    # x~19.4; triangle base starts x=21, leaving a visible gap.
+    import math as _math
+    pts = [(CX + 10 * _math.cos(_math.radians(a)),
+            CY + 10 * _math.sin(_math.radians(a)))
+           for a in range(20, 291, 3)]
+    d.line([(x * S, y * S) for x, y in pts], fill=255,
+           width=int(3.5 * S), joint="curve")
+    for x, y in (pts[0], pts[-1]):
+        d.ellipse([(x - 1.75) * S, (y - 1.75) * S,
+                   (x + 1.75) * S, (y + 1.75) * S], fill=255)
+    d.polygon([(30 * S, 13 * S), (21 * S, 9 * S),
+               (22 * S, 17 * S)], fill=255)
     return img
 
 
