@@ -10,7 +10,10 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v25: device-photo fixes -- gradient-fade 2px gold
+// MinimalRing v27: full centre-alignment audit (see README table):
+// tabular time cells so colon AND whole time centre on x=227,
+// status row lowered clear of the battery sector, row-2 gap
+// centred by construction. v25: device-photo fixes -- gradient-fade 2px gold
 // dividers positioned from actual module bounds (v24 fixed lines
 // were thin, dark and one crossed the recovery icon), black
 // rounded battery slot in a widened top sector with icon+number
@@ -260,7 +263,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                     Graphics.COLOR_TRANSPARENT);
         // Audiowide colon ink sits ~9px below the digit ink centre
         // (measured glyph boxes); shift up so the dots straddle it.
-        dc.drawText(_colonX + 2, 170,
+        dc.drawText(_colonX + 2, 173,
                     fontOr(_fontTime, Graphics.FONT_NUMBER_HOT), ":",
                     Graphics.TEXT_JUSTIFY_LEFT |
                     Graphics.TEXT_JUSTIFY_VCENTER);
@@ -633,19 +636,19 @@ class MinimalRingView extends WatchUi.WatchFace {
             var dowInkW = dowW - 2 * trim;
             var totalW = mdW + 6 + dowInkW;
             var x = (w - totalW) / 2;
-            if (x > 64) { drawFadeLine(dc, 40, 96, x - 16, 96); }
+            if (x > 64) { drawFadeLine(dc, 40, 104, x - 16, 104); }
             if (x + totalW < w - 64) {
-                drawFadeLine(dc, x + totalW + 16, 96, w - 40, 96);
+                drawFadeLine(dc, x + totalW + 16, 104, w - 40, 104);
             }
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, 96, _fontDate, md,
+            dc.drawText(x, 104, _fontDate, md,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(x + mdW + 6 - trim, 96, kFont, dow,
+            dc.drawText(x + mdW + 6 - trim, 104, kFont, dow,
                         Graphics.TEXT_JUSTIFY_LEFT |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
-            dc.drawText(w / 2, 96, Graphics.FONT_TINY, md + dow,
+            dc.drawText(w / 2, 104, Graphics.FONT_TINY, md + dow,
                         Graphics.TEXT_JUSTIFY_CENTER |
                         Graphics.TEXT_JUSTIFY_VCENTER);
         }
@@ -716,22 +719,25 @@ class MinimalRingView extends WatchUi.WatchFace {
         // and MM left edge are fixed, digit widths only move the
         // outer digits. Time centre y=178 (date/status above).
         var colonW = dc.getTextWidthInPixels(":", font);
-        var gap = 10;
         var widths = [0, 0, 0, 0];
         var idx = [0, 1, 3, 4];
         for (var i = 0; i < 4; i++) {
             widths[i] = dc.getTextWidthInPixels(
                 text.substring(idx[i], idx[i] + 1), font);
         }
-        var centers = [0, 0, 0, 0];
-        var edge = w / 2 - colonW / 2 - gap; // HH right edge
-        centers[1] = edge - widths[1] / 2;
-        centers[0] = edge - widths[1] - 2 - widths[0] / 2;
-        edge = w / 2 + colonW / 2 + gap; // MM left edge
-        centers[2] = edge + widths[2] / 2;
-        centers[3] = edge + widths[2] + 2 + widths[3] / 2;
+        // Tabular digit cells (v27 audit): hug-the-colon layout
+        // centred the colon but the whole time drifted with
+        // HH/MM width difference (user photo). Equal 80px cells
+        // symmetric about x=227 centre BOTH the colon and the
+        // whole time at any digit combination (00:00 outer ink
+        // x=40..414, 11:11 x=68..386); narrow "1" gets wider
+        // side gaps, as in the reference image.
+        var cell = 80;
+        var inner = colonW / 2 + 8 + cell / 2; // 60
+        var centers = [227 - inner - cell - 2, 227 - inner,
+                       227 + inner, 227 + inner + cell + 2];
         for (var i = 0; i < 4; i++) {
-            drawMetalDigit(dc, centers[i], 178, font,
+            drawMetalDigit(dc, centers[i], 182, font,
                            text.substring(idx[i], idx[i] + 1),
                            widths[i]);
         }
@@ -740,14 +746,16 @@ class MinimalRingView extends WatchUi.WatchFace {
         // drawColon, clip covers both positions).
         var fontH = dc.getFontHeight(font);
         _colonX = w / 2 - colonW / 2 - 2;
-        _colonY = 178 - fontH / 2 - 9;
+        _colonY = 182 - fontH / 2 - 9;
         _colonW = colonW + 4;
         _colonH = fontH + 9;
         drawColon(dc);
     }
 
     // ---- status icons (v18; v19 anti-aliased glyphs) --------------
-    // Three fixed icons above the date, y=54, spacing 52, alarm at
+    // Three fixed icons above the date, y=62 (v27: lowered so icon
+    // ink tops ~y=46 clear the battery sector bottom y=33 by
+    // >=10px; bluetooth felt glued to the battery frame), spacing 52, alarm at
     // x=227 (aligned with colon/moon). Always drawn: white when
     // active, grey (90,90,90) with a light-grey slash when not.
     // Glyphs from IconFont (make_icons.py; B=bell A=alarm
@@ -766,11 +774,11 @@ class MinimalRingView extends WatchUi.WatchFace {
             connected = (ds.phoneConnected == true);
         } catch (e) {
         }
-        drawStatusIcon(dc, 175, 54, "B", notif > 0);
-        drawStatusIcon(dc, 227, 54, "A", alarms > 0);
-        drawStatusIcon(dc, 279, 54, "T", connected);
-        drawFadeLine(dc, 201, 34, 201, 74);
-        drawFadeLine(dc, 253, 34, 253, 74);
+        drawStatusIcon(dc, 175, 62, "B", notif > 0);
+        drawStatusIcon(dc, 227, 62, "A", alarms > 0);
+        drawStatusIcon(dc, 279, 62, "T", connected);
+        drawFadeLine(dc, 201, 42, 201, 82);
+        drawFadeLine(dc, 253, 42, 253, 82);
     }
 
     hidden function drawStatusIcon(dc as Graphics.Dc, cx as Number,
@@ -850,32 +858,33 @@ class MinimalRingView extends WatchUi.WatchFace {
         // gap between neighbouring module bounds (v25), so they
         // can never cross an icon or digit at any digit count
         // (12.3k / 175 / 100h checked: gaps stay >= 10px).
-        var bSteps = drawModule(dc, font, 104, 264, steps,
+        var bSteps = drawModule(dc, font, 104, 268, steps,
                                 STEP_GREEN, 0, cond);
-        var bHr = drawModule(dc, font, 227, 264, hrText,
+        var bHr = drawModule(dc, font, 227, 268, hrText,
                              HEART_RED, 1, cond);
-        var bRec = drawModule(dc, font, 350, 264, recoveryText,
+        var bRec = drawModule(dc, font, 350, 268, recoveryText,
                               GOLD, 2, cond);
-        drawFadeLine(dc, (bSteps[1] + bHr[0]) / 2, 238,
-                     (bSteps[1] + bHr[0]) / 2, 290);
-        drawFadeLine(dc, (bHr[1] + bRec[0]) / 2, 238,
-                     (bHr[1] + bRec[0]) / 2, 290);
+        drawFadeLine(dc, (bSteps[1] + bHr[0]) / 2, 242,
+                     (bSteps[1] + bHr[0]) / 2, 294);
+        drawFadeLine(dc, (bHr[1] + bRec[0]) / 2, 242,
+                     (bHr[1] + bRec[0]) / 2, 294);
 
         // Horizontal rule between the rows, fading at both ends.
-        drawFadeLine(dc, 44, 298, 410, 298);
+        drawFadeLine(dc, 44, 302, 410, 302);
 
-        // Row 2 (y=330): precipitation / Body Battery. Divider on
-        // x=227 when the actual gap allows >=8px clearance each
-        // side, else at the gap midpoint (100% / 100 checked).
-        var bRain = drawModule(dc, font, 140, 330, rainText,
-                               RAIN_TINT, 3, cond);
-        var bBb = drawModule(dc, font, 314, 330, bbText,
-                             BB_BLUE, 4, cond);
-        var divX = 227;
-        if (divX - bRain[1] < 8 || bBb[0] - divX < 8) {
-            divX = (bRain[1] + bBb[0]) / 2;
-        }
-        drawFadeLine(dc, divX, 306, divX, 354);
+        // Row 2 (y=334): precipitation / Body Battery. Module
+        // centres are derived from text widths so the inner
+        // edges sit exactly 42px either side of x=227: the
+        // inter-module gap centres on 227 at any digit count
+        // (v27 audit; fixed centres 140/314 let the gap drift
+        // to 231 at 0% / --). Divider on x=227.
+        var rainTw = dc.getTextWidthInPixels(rainText, font);
+        var bbTw = dc.getTextWidthInPixels(bbText, font);
+        drawModule(dc, font, 227 - 42 - (36 + rainTw) / 2, 334,
+                   rainText, RAIN_TINT, 3, cond);
+        drawModule(dc, font, 227 + 42 + (36 + bbTw) / 2, 334,
+                   bbText, BB_BLUE, 4, cond);
+        drawFadeLine(dc, 227, 312, 227, 352);
     }
 
     // Icon+number module centred as a unit on (cx, cy): icon slot
@@ -1255,7 +1264,7 @@ class MinimalRingView extends WatchUi.WatchFace {
             return;
         }
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 16, cy - 24, _iconFont, "R",
+        dc.drawText(cx - 17, cy - 24, _iconFont, "R",
                     Graphics.TEXT_JUSTIFY_LEFT);
     }
 

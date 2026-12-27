@@ -1,4 +1,37 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v26)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v27)
+
+v27: full centre-alignment audit (user: time/data rows looked
+off-centre, bluetooth glued to battery frame). Time digits now
+sit in equal 80px tabular cells symmetric about x=227, so the
+colon and the time grid both centre at any digit combination
+(hug-the-colon centred only the colon; whole time drifted by
+half the HH/MM width difference). Status row lowered y=54->62
+(icon ink tops ~y=46, >=10px clear of battery sector bottom
+y=33), date y=104, time centre y=182, data rows y=268/334.
+Row 2 module centres derived from text widths so inner edges
+sit 42px either side of x=227 (gap centre exact at any digit
+count). Recovery icon ink centre corrected -1px (glyph R ink
+centre is cell x=17, not 16).
+
+Alignment audit (ink centres, x=227 axis; glyph ink measured
+from font atlases, advances = ink for Audiowide digits):
+
+| element | centre x | notes |
+|---|---|---|
+| battery icon+number group | 227 +-0.5 | group width 40+text, integer rounding |
+| alarm icon | 227 | glyph A ink centre = cell 16; bell 175, bluetooth 279.5 |
+| date (ink) | 227 | paren bearings trimmed (v26) |
+| time colon | 227 | colon cell centred; dots shifted up 9px to digit ink centre |
+| time grid | 227 | cells 85/167/287/369; ink span 00:00 x40-414, 11:11 x68-386; ink centre varies <=14px with outer-digit width (digit-shape asymmetry, grid exact) |
+| HR module | 227 | steps/recovery centres 104/350, equidistant 123 |
+| row1 dividers | gap midpoints | photo values x=177/279; extremes 12.3k/175/100h x=174/279, gaps >=8px |
+| row2 gap | 227 exact | inner edges 185/269 at 0%/--, 20%/90, 100%/100; divider x=227 |
+| moon | 227 | centre (227,382) r20 |
+| FENIX PRO | 227 | LogoFont ink x20-154 in 174 cell, drawn x=140 |
+
+Vertical: battery sector bottom y=33, status ink ~46-75,
+date y=104, time ink ~147-217, row1 y=268, rule y=302,
+row2 y=334, moon 362-402, logo sector from y~400.
 
 v26: device-photo fixes. Date centred by ink width (fullwidth
 paren side bearings ~30% em trimmed, 6px gap) on x=227. Dividers
