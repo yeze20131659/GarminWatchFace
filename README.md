@@ -1,4 +1,20 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v20)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v24)
+
+v24: black-gold refinement matching the user's reference image.
+All digits Audiowide (Audio98 time / Audio34 data / Audio30 date /
+Audio24 battery; slashed zero kept). Status row (bell/alarm/
+bluetooth) above the date (y=54, gold hairline dividers), date
+y=96 with hairlines either side, time centre y=178 with metallic
+sliced vertical gold ramp over the left-right Plan B gradient
+(10 clip slices per digit; colon breathing, forced 24h). Top
+sector: battery icon (green outline+fill, yellow <30, red <15)
+left of white number. Bottom sector FENIX PRO with flanking gold
+ticks. Row 1 steps/HR/recovery (HR centred x=227, steps/recovery
+equidistant 104/350, hairline dividers; recovery = gold circular
+arrow IconFont glyph R + hours from Recovery Time complication).
+Row 2 weather precipitation / Body Battery with centre divider,
+horizontal hairline between rows. Moon phase retained, no
+recovery arc. Outer ring thinner (pen 3, r=220), length = battery %.
 
 Custom Connect IQ watch face matching `preview-minimalring-v19d.png`
 (render script: `render_v19d.py`, 454x454 layout coordinates).

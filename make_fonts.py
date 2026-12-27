@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate Connect IQ bitmap fonts (.fnt + .png atlas) from
-fonts/Comfortaa.ttf (Comfortaa Bold, OFL) for the glyphs the face
+fonts/Audiowide.ttf (Audiowide, OFL) for the glyphs the face
 uses. BMFont text format, matching the SDK Analog sample.
 
 Atlas PNGs are RGBA with glyph coverage in ALL four channels
@@ -16,13 +16,13 @@ themselves, matching the v8 preview coordinates.
 from PIL import Image, ImageDraw, ImageFont
 import os
 
-CHARS = "0123456789:%k.-/"
-SIZES = {128: "Comfort128", 40: "Comfort40",
-         30: "Comfort30", 22: "Comfort22", 16: "Comfort16"}
+CHARS = "0123456789:%kh.-/"
+SIZES = {98: "Audio98", 34: "Audio34",
+         30: "Audio30", 24: "Audio24"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "resources", "fonts")
 TTF = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "fonts", "Comfortaa.ttf")
+                   "fonts", "Audiowide.ttf")
 PAD = 2
 
 
@@ -49,11 +49,9 @@ def render_glyph(font, font_ss, ch):
 
 def make_font(size, name):
     font = ImageFont.truetype(TTF, size)
-    font.set_variation_by_axes([700])  # Comfortaa Bold
     probe = ImageDraw.Draw(Image.new("L", (8, 8)))
     line_height = -probe.textbbox((0, 0), "8", font=font, anchor="ls")[1]
     font_ss = ImageFont.truetype(TTF, size * SS)
-    font_ss.set_variation_by_axes([700])
     glyphs = [(ch, render_glyph(font, font_ss, ch)) for ch in CHARS]
 
     atlas_w = 512 if size > 60 else 256
@@ -77,7 +75,7 @@ def make_font(size, name):
     atlas.save(os.path.join(OUT, name + ".png"))
 
     lines = [
-        f'info face="Comfortaa" size={size} bold=1 italic=0 charset="" '
+        f'info face="Audiowide" size={size} bold=1 italic=0 charset="" '
         f'unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 '
         f'spacing=1,1 outline=0',
         f'common lineHeight={line_height} base={line_height} '

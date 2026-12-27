@@ -101,8 +101,20 @@ def person_battery():
     return img
 
 
+def recovery():
+    img, d = canvas()
+    # circular arrow: open arc + arrowhead at upper right
+    d.arc([(CX - 11) * S, (CY - 11) * S, (CX + 11) * S,
+           (CY + 11) * S], start=300, end=210, fill=255,
+          width=int(3.5 * S))
+    d.polygon([((CX + 13) * S, (CY - 13) * S),
+               ((CX + 3) * S, (CY - 12) * S),
+               ((CX + 11) * S, (CY - 3) * S)], fill=255)
+    return img
+
+
 GLYPHS = [("B", bell), ("A", alarm), ("T", bluetooth),
-          ("S", slash), ("E", person_battery)]
+          ("S", slash), ("E", person_battery), ("R", recovery)]
 
 atlas = Image.new("RGBA", (len(GLYPHS) * (W + 2) - 2, H), (0, 0, 0, 0))
 placed = []
