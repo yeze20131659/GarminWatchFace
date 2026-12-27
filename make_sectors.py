@@ -10,10 +10,13 @@ with Dc.setColor so Customize colours and the v29 seam-anchored
 gradient are preserved -- code picks the gradient colour at each
 slice centre exactly as before, only the edges become smooth.
 
-Glyph map (canvas 128x44, drawn at the origins below):
-  a-p : top sector slices,    74..106 deg, r194..222, origin (163,0)
-  A-P : bottom sector slices, 251..289 deg, r194..222, origin (163,410)
-  q-z,0-5 : black inset slices, 76..104 deg, r198..218, origin (163,0)
+Glyph map (canvas 196x56, drawn at the origins below):
+  a-p : top sector slices,    74..106 deg, r194..222, origin (129,0)
+  A-P : bottom sector slices, 244..296 deg, r194..222, origin (129,398)
+  q-z,0-5 : black inset slices, 76..104 deg, r198..218, origin (129,0)
+v31: bottom sector widened 251..289 -> 244..296 deg (7 deg each
+side) so FENIX PRO lettering clears the plaque edges; canvas
+grew from 128x44 to fit the wider bottom sector.
 Angles are Garmin convention (0=3 o'clock, 90=12 o'clock),
 slice i covers deg0 + i*span/16 .. deg0 + (i+1)*span/16.
 """
@@ -21,14 +24,14 @@ from PIL import Image, ImageDraw
 import math, os
 
 S = 8
-W, H = 128, 44
+W, H = 196, 56
 CX, CY = 227, 227
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 SETS = [
-    ("abcdefghijklmnop", 74, 106, 194, 222, 163, 0),
-    ("ABCDEFGHIJKLMNOP", 251, 289, 194, 222, 163, 410),
-    ("qrstuvwxyz012345", 76, 104, 198, 218, 163, 0),
+    ("abcdefghijklmnop", 74, 106, 194, 222, 129, 0),
+    ("ABCDEFGHIJKLMNOP", 244, 296, 194, 222, 129, 398),
+    ("qrstuvwxyz012345", 76, 104, 198, 218, 129, 0),
 ]
 
 
@@ -71,7 +74,7 @@ for i, (ch, ink) in enumerate(glyphs):
 out_dir = os.path.join(HERE, "resources", "fonts")
 atlas.save(os.path.join(out_dir, "SectorFont.png"))
 lines = [
-    'info face="Sectors" size=44 bold=0 italic=0 charset="" '
+    f'info face="Sectors" size={H} bold=0 italic=0 charset="" '
     'unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 '
     'spacing=1,1 outline=0',
     f'common lineHeight={H} base={H} scaleW={atlas.width} '

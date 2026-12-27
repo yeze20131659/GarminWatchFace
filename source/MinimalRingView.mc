@@ -10,7 +10,10 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v30: full-component AA audit -- sectors/black
+// MinimalRing v31: bottom gold plaque widened
+// 251..289 -> 244..296 deg so FENIX PRO clears the edges
+// (SectorFont regenerated, canvas 196x56); ticks moved out.
+// v30: full-component AA audit -- sectors/black
 // inset/battery frame/weather as pre-rendered coverage glyphs,
 // ring+moon feathered edges, finer divider/metal steps.
 // v29: sector gradient endpoints anchored to the ring
@@ -503,7 +506,7 @@ class MinimalRingView extends WatchUi.WatchFace {
     // stick out past the ring). Angles are Garmin convention
     // (0 = 3 o'clock, 90 = 12 o'clock); preview PIL angles convert as
     // garmin = 360 - pil. Top sector PIL 260..280 = Garmin 80..100;
-    // bottom PIL 71..109 = Garmin 251..289.
+    // bottom PIL 71..109 = Garmin 251..289 (v31: 244..296).
     hidden function drawSector(dc as Graphics.Dc, cx as Number,
                                cy as Number, rOuter as Number,
                                rInner as Number, deg0 as Number,
@@ -528,18 +531,18 @@ class MinimalRingView extends WatchUi.WatchFace {
             (deg0 < 180) ? deg0 : deg1, color);
         if (_sectorFont != null) {
             // v30: pre-rendered AA coverage slices (make_sectors.py,
-            // 16 slices/sector, canvas 128x44). Same gradient colour
+            // 16 slices/sector, canvas 196x56). Same gradient colour
             // per slice centre as the polygon version, smooth edges.
             var chars = (deg0 < 180) ? "abcdefghijklmnop"
                                      : "ABCDEFGHIJKLMNOP";
-            var oy = (deg0 < 180) ? 0 : 410;
+            var oy = (deg0 < 180) ? 0 : 398;
             for (var i = 0; i < 16; i++) {
                 var f = (i + 0.5) / 16.0;
                 var u = (deg0 < 180) ? 1.0 - f : f;
                 dc.setColor(sectorGradientColor(u, seamBright, bright,
                                                 mid, deep, seamDeep),
                             Graphics.COLOR_TRANSPARENT);
-                dc.drawText(163, oy, _sectorFont,
+                dc.drawText(129, oy, _sectorFont,
                             chars.substring(i, i + 1),
                             Graphics.TEXT_JUSTIFY_LEFT);
             }
@@ -605,7 +608,7 @@ class MinimalRingView extends WatchUi.WatchFace {
             // v30 AA coverage slices, same inset geometry.
             var insetChars = "qrstuvwxyz012345";
             for (var i = 0; i < 16; i++) {
-                dc.drawText(163, 0, _sectorFont,
+                dc.drawText(129, 0, _sectorFont,
                             insetChars.substring(i, i + 1),
                             Graphics.TEXT_JUSTIFY_LEFT);
             }
@@ -659,20 +662,21 @@ class MinimalRingView extends WatchUi.WatchFace {
     // black, P=PRO drawn white). Drawn last so it covers the
     // bottom gauge tick, as in the preview.
     hidden function drawLogoSector(dc as Graphics.Dc) as Void {
-        drawSector(dc, 227, 227, 222, 194, 251, 289,
+        drawSector(dc, 227, 227, 222, 194, 244, 296,
                    Settings.ringColor());
-        // Small gold ticks flanking the bottom sector (reference).
+        // Small gold ticks flanking the bottom sector (reference),
+        // moved outward in v31 clear of the widened plaque.
         // Feathered ticks (v30): wide dark-gold under-stroke +
         // gold centre softens the diagonal edges (no Dc AA).
         dc.setColor(lerpColor(GOLD, 0x000000, 0.55),
                     Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(4);
-        dc.drawLine(128, 408, 146, 416);
-        dc.drawLine(326, 408, 308, 416);
+        dc.drawLine(104, 396, 122, 404);
+        dc.drawLine(350, 396, 332, 404);
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        dc.drawLine(128, 408, 146, 416);
-        dc.drawLine(326, 408, 308, 416);
+        dc.drawLine(104, 396, 122, 404);
+        dc.drawLine(350, 396, 332, 404);
         dc.setPenWidth(1);
         if (_logo != null) {
             dc.setColor(Graphics.COLOR_BLACK,

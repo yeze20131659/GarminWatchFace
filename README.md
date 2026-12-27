@@ -1,4 +1,12 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v30)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v31)
+
+v31: bottom gold plaque widened 251..289 -> 244..296 deg
+(7 deg each side, user: F and O of FENIX PRO too tight against
+the frame edges; bottom is pure decoration). SectorFont
+regenerated for the new geometry (canvas 128x44 -> 196x56,
+origins (129,0) top / (129,398) bottom; bottom ink x129..325
+vs lettering x140..314), seam-anchored gradient kept, flanking
+ticks moved outward clear of the plaque. Top sector unchanged.
 
 v30: full-component resolution / jagged-edge audit (user: logo
 frame and battery gold frame have burrs, is resolution low?).
