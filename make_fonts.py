@@ -18,7 +18,7 @@ import os
 
 CHARS = "0123456789:%k.-/"
 SIZES = {128: "Comfort128", 40: "Comfort40",
-         30: "Comfort30", 22: "Comfort22"}
+         30: "Comfort30", 22: "Comfort22", 16: "Comfort16"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "resources", "fonts")
 TTF = os.path.join(os.path.dirname(os.path.abspath(__file__)),

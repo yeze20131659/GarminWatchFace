@@ -10,8 +10,13 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v19: pure-black minimalist face for Fenix 9 Pro 47mm
+// MinimalRing v20: pure-black minimalist face for Fenix 9 Pro 47mm
 // (454x454). Layout follows render_v17c.py (moon) / render_v17b.py.
+// v20: top/bottom gold sectors are gradient-filled by fixed angle
+// mapping (deep at ring start clockwise to bright at ring tail,
+// independent of battery %); top sector holds a hollow battery
+// slot (green fill by %, yellow <30, red <15, white number with
+// black outline, bolt removed). Layout follows render_v19d.py.
 // v19: Body Battery icon is a person-battery (round head + rounded
 // battery body, fill height follows the BB value); status icons
 // and the person-battery frame are anti-aliased bitmap-font glyphs
@@ -109,7 +114,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                 as FontResource;
         } catch (e) { _fontDate = null; }
         try {
-            _fontBatt = WatchUi.loadResource($.Rez.Fonts.Comfort22)
+            _fontBatt = WatchUi.loadResource($.Rez.Fonts.Comfort16)
                 as FontResource;
         } catch (e) { _fontBatt = null; }
         try {
@@ -382,20 +387,40 @@ class MinimalRingView extends WatchUi.WatchFace {
                                rInner as Number, deg0 as Number,
                                deg1 as Number,
                                color as Number) as Void {
-        var pts = [];
+        // Gradient fill (v20): colour by fixed angle mapping of the
+        // ring gradient -- deep at the ring start (Garmin 80 deg)
+        // brightening clockwise over the 340 deg sweep to bright at
+        // the tail (100 deg), independent of battery %. Top sector
+        // 80..100 thus runs deep (right) to bright (left); bottom
+        // 251..289 runs bright (left) to deeper (right), continuous
+        // with the ring on both sides.
+        var deep = deepColor(color);
+        var bright = brightColor(color);
         var steps = (deg1 - deg0) / 2;
-        for (var i = 0; i <= steps; i++) {
-            var a = (deg0 + i * 2) * 3.14159 / 180.0;
-            pts.add([cx + (rOuter * Math.cos(a)).toNumber(),
-                     cy - (rOuter * Math.sin(a)).toNumber()]);
+        for (var i = 0; i < steps; i++) {
+            var d0 = deg0 + i * 2;
+            var d1 = d0 + 2;
+            var mid = (d0 + d1) / 2.0;
+            var travelled = 80.0 - mid;
+            while (travelled < 0.0) { travelled += 360.0; }
+            var t = travelled / 340.0;
+            if (t > 1.0) { t = 1.0; }
+            var pts = [];
+            var angs = [d0, d1];
+            for (var k = 0; k < 2; k++) {
+                var a = angs[k] * 3.14159 / 180.0;
+                pts.add([cx + (rOuter * Math.cos(a)).toNumber(),
+                         cy - (rOuter * Math.sin(a)).toNumber()]);
+            }
+            for (var k = 1; k >= 0; k--) {
+                var a = angs[k] * 3.14159 / 180.0;
+                pts.add([cx + (rInner * Math.cos(a)).toNumber(),
+                         cy - (rInner * Math.sin(a)).toNumber()]);
+            }
+            dc.setColor(lerpColor(deep, bright, t),
+                        Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(pts);
         }
-        for (var i = steps; i >= 0; i--) {
-            var a = (deg0 + i * 2) * 3.14159 / 180.0;
-            pts.add([cx + (rInner * Math.cos(a)).toNumber(),
-                     cy - (rInner * Math.sin(a)).toNumber()]);
-        }
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(pts);
     }
 
     // Outer battery ring r=219; top sector (20 deg) holds the battery.
@@ -411,24 +436,39 @@ class MinimalRingView extends WatchUi.WatchFace {
         var color = ringColor(battery);
         drawRingArc(dc, cx, cy, 219, 6, 80, 340.0, frac, color);
 
-        // Top gold sector (inner r=194) with number + small bolt
-        // engraved directly (no battery box, v15 tweak A). Sector
-        // follows the ring color (including low-battery red); glyphs
-        // stay black. Number+bolt group is centered as a whole, so
-        // 1- and 3-digit values stay centered with the bolt following.
+        // Top gold sector (inner r=194), gradient-filled, with a
+        // hollow battery slot cut into it (v20, render_v19d.py):
+        // rounded slot x194..260 y11..27, dark bed, fill width by
+        // battery % (green, yellow <30, red <15), white number
+        // centred with a thin black outline so it stays readable
+        // when the fill edge passes under it. No bolt.
         drawSector(dc, cx, cy, 222, 194, 80, 100, color);
+        dc.setColor(0x141E14, Graphics.COLOR_TRANSPARENT); // (20,30,20)
+        dc.fillRoundedRectangle(194, 11, 66, 16, 6);
+        var fillColor = 0x3CD25A; // (60,210,90)
+        if (battery < 15.0) {
+            fillColor = 0xEB3C46; // red
+        } else if (battery < 30.0) {
+            fillColor = 0xFACD32; // yellow
+        }
+        var fillW = (62.0 * frac).toNumber();
+        if (fillW > 0) {
+            dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(196, 13, fillW, 12, 5);
+        }
         var text = battery.toNumber().toString();
         var font = fontOr(_fontBatt, Graphics.FONT_XTINY);
-        var tw = dc.getTextWidthInPixels(text, font);
-        var total = tw + 20; // 10 gap + 10 bolt width (preview)
-        var startX = cx - total / 2;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(startX + tw / 2, 19, font, text,
+        var offs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (var i = 0; i < 4; i++) {
+            dc.drawText(cx + offs[i][0], 19 + offs[i][1], font, text,
+                        Graphics.TEXT_JUSTIFY_CENTER |
+                        Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, 19, font, text,
                     Graphics.TEXT_JUSTIFY_CENTER |
                     Graphics.TEXT_JUSTIFY_VCENTER);
-        var bx = startX + tw + 15; // bolt center x (preview 248 @86)
-        dc.fillPolygon([[bx + 3, 8], [bx - 5, 19], [bx, 19],
-                        [bx - 3, 28], [bx + 5, 15], [bx, 15]]);
     }
 
     // Bottom gold sector (inner r=194) with FENIX PRO arc lettering

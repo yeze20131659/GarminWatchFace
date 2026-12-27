@@ -1,7 +1,18 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v19)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v20)
 
-Custom Connect IQ watch face matching `preview-minimalring-v18f.png`
-(render script: `render_v18f.py`, 454x454 layout coordinates).
+Custom Connect IQ watch face matching `preview-minimalring-v19d.png`
+(render script: `render_v19d.py`, 454x454 layout coordinates).
+v20: top/bottom gold sectors are gradient-filled by fixed angle
+mapping of the ring gradient (deep 150,110,30 at the ring start,
+Garmin 80 deg, brightening clockwise over the 340 deg sweep to
+bright 255,226,130 at the tail; independent of battery %; top
+sector deep right -> bright left, bottom bright left -> deeper
+right, continuous with the ring; Customize colours use derived
+deep/bright). Top sector holds a hollow battery slot
+(x194-260, y11-27, dark bed 20,30,20): fill width by battery %
+(green 60,210,90, yellow <30%, red <15%), white Comfort16 number
+centred with thin black outline, bolt removed. Bell logic
+unchanged (notificationCount>0, no badge).
 v19: Body Battery icon is a person-battery (round head + rounded
 battery body; fill height maps BB 5-100, empty when null) instead
 of the arms-up figure, which was too small to read. Status icons

@@ -13,6 +13,7 @@
         <font id="Comfort40" filename="Comfort40.fnt" filter="0123456789:%k.-/" antialias="true" />
         <font id="Comfort30" filename="Comfort30.fnt" filter="0123456789:%k.-/" antialias="true" />
         <font id="Comfort22" filename="Comfort22.fnt" filter="0123456789:%k.-/" antialias="true" />
+        <font id="Comfort16" filename="Comfort16.fnt" filter="0123456789:%k.-/" antialias="true" />
     <font id="LogoFont" filename="LogoFont.fnt" filter="FP" antialias="true" />
         <font id="IconFont" filename="IconFont.fnt" filter="BATES" antialias="true" />
     </fonts>
