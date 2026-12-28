@@ -15,6 +15,11 @@ in one drawBitmap each:
       status-icon vertical fade dividers x=201/253, y42..82
   resources/drawables/div_rows.png       374x58  at (40, 298)
       row rule y=302 x44..410 + row-2 divider x=227 y312..352
+  resources/drawables/ring_<pct>.png     101 files, 446x446 at (4, 4)
+      outer battery ring per whole percent (v41), transparent,
+      deep->bright gradient + 28deg fade tail + feathered edges,
+      replicating drawRingArc; one plain drawBitmap per wake
+      instead of ~114 solid + 28 fade segments (x3 with feather)
   resources/drawables/metal_digit_<pos>_<digit>.png   40 files
       4 positions (centres x=85/167/287/369) x 10 digits, each
       cell 92x72, vertical metallic ramp over the Plan B base
@@ -256,9 +261,94 @@ def make_metal_digits():
     print("metal_digit cells 4x10, each 92x72")
 
 
+def make_rings():
+    """101 ring images, one per battery percent (v41).
+
+    Replicates drawRingArc (gold): centre (227,227), r=220, pen 3
+    (band |r-220| <= 1.5), feather bands 1.5 < |r-220| <= 2.5 at
+    half colour, start Garmin 80deg clockwise over 340deg x pct,
+    solid part deep->bright, last min(28, total) degrees fading
+    bright->black. Rendered premultiplied at 8x, BOX-downscaled
+    (true area-average AA for the thin band; LANCZOS would ring),
+    then unpremultiplied and Bayer-dithered like the other
+    statics. Canvas 446x446 at origin (4,4) covers r <= 222.5.
+    Only band pixels are computed (numpy), so 101 images take
+    well under a minute.
+    """
+    import numpy as np
+    ox = oy = 4
+    w = h = 446
+    # Band pixel coordinates on the SS grid, in row chunks.
+    idx_list, trav_list, cov_list = [], [], []
+    for j0 in range(0, h * SS, 512):
+        j1 = min(j0 + 512, h * SS)
+        ys = oy + (np.arange(j0, j1) + 0.5) / SS
+        xs = ox + (np.arange(w * SS) + 0.5) / SS
+        dx = xs[None, :] - CX
+        dy = CY - ys[:, None]
+        r = np.hypot(dx, dy)
+        band = np.abs(r - 220.0) <= 2.5
+        jj, ii = np.nonzero(band)
+        deg = np.degrees(np.arctan2(dy[jj, 0], dx[0, ii])) % 360.0
+        idx_list.append((jj + j0) * (w * SS) + ii)
+        trav_list.append((80.0 - deg) % 360.0)
+        cov_list.append(np.where(np.abs(r[jj, ii] - 220.0) <= 1.5,
+                                 1.0, 0.5))
+    idx = np.concatenate(idx_list)
+    trav = np.concatenate(trav_list)
+    cov = np.concatenate(cov_list)
+    deep = np.array(DEEP, dtype=np.float64)
+    bright = np.array(BRIGHT, dtype=np.float64)
+    total_bytes = 0
+    for pct in range(101):
+        total = 340.0 * pct / 100.0
+        fade = min(28.0, total)
+        solid = total - fade
+        col = np.zeros((len(idx), 3))
+        if total > 0:
+            in_solid = trav <= solid
+            if solid > 0:
+                t = np.clip(trav[in_solid] / solid, 0.0, 1.0)
+                col[in_solid] = deep + (bright - deep) * t[:, None]
+            in_fade = (trav > solid) & (trav <= total)
+            if fade > 0:
+                t = np.clip((trav[in_fade] - solid) / fade, 0.0, 1.0)
+                col[in_fade] = bright * (1.0 - t[:, None])
+            live = trav <= total
+        else:
+            live = np.zeros(len(idx), dtype=bool)
+        # Premultiplied SS canvas: rgb = colour x coverage,
+        # alpha = coverage, so BOX downscale averages correctly.
+        canvas = np.zeros((h * SS, w * SS, 4), dtype=np.uint8)
+        flat = canvas.reshape(-1, 4)
+        pm = np.clip(col[live] * cov[live, None], 0, 255)
+        flat[idx[live], :3] = np.round(pm).astype(np.uint8)
+        flat[idx[live], 3] = np.round(255.0 * cov[live]).astype(np.uint8)
+        img = Image.fromarray(canvas, "RGBA").resize((w, h), Image.BOX)
+        arr = np.asarray(img).astype(np.float64)
+        alpha = arr[:, :, 3]
+        out = np.zeros_like(arr)
+        nz = alpha >= 8
+        out[nz, :3] = np.clip(arr[nz, :3] * 255.0 / alpha[nz, None],
+                              0, 255)
+        out[:, :, 3] = np.where(nz, alpha, 0)
+        img = dither(Image.fromarray(np.round(out).astype(np.uint8),
+                                     "RGBA").copy())
+        path = os.path.join(OUT, "ring_%03d.png" % pct)
+        img.save(path, optimize=True)
+        total_bytes += os.path.getsize(path)
+    print("ring_000..ring_100, each 446x446 at (4,4), "
+          "total %d bytes" % total_bytes)
+
+
 if __name__ == "__main__":
+    import sys
     os.makedirs(OUT, exist_ok=True)
-    make_top()
-    make_bottom()
-    make_dividers()
-    make_metal_digits()
+    if len(sys.argv) > 1 and sys.argv[1] == "ring":
+        make_rings()
+    else:
+        make_top()
+        make_bottom()
+        make_dividers()
+        make_metal_digits()
+        make_rings()

@@ -10,7 +10,13 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v39: emergency fix -- metallic digits split from
+// MinimalRing v41: outer battery ring pre-rendered as 101 PNGs
+// (ring_000..ring_100, make_static.py), one plain drawBitmap per
+// wake instead of ~114 solid + 28 fade arc segments x3 with
+// feather strokes. Gold only; non-gold Customize, low-battery
+// red and bitmap-load failure fall back to drawRingArc.
+// v40: sun-rays glyph I added to IconFont filter (hollow box).
+// v39: emergency fix -- metallic digits split from
 // one 920x288 atlas (drawBitmap2 source-rect crop, which rendered
 // as giant misplaced digits on the real device, 2026-12-28 photo)
 // into 40 individual 92x72 cell bitmaps drawn with plain
@@ -144,6 +150,12 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _metalDigitIds as Array or Null = null;
     hidden var _metalCache as Array = [null, null, null, null];
     hidden var _metalCacheDigit as Array = [-1, -1, -1, -1];
+    // v41: ring bitmap per percent, cached; reloaded only when
+    // the rounded percent changes. A failed load leaves null
+    // (fallback arc drawing) until the percent changes.
+    hidden var _ringIds as Array or Null = null;
+    hidden var _ringCache as WatchUi.BitmapResource or Null = null;
+    hidden var _ringCachePct as Number = -1;
 
     // v37 caches: refreshed once a minute (or on wake/callback),
     // not recomputed on every full update.
@@ -662,6 +674,43 @@ class MinimalRingView extends WatchUi.WatchFace {
         }
     }
 
+    // v41 pre-rendered ring bitmap for a whole percent (gold
+    // only; caller checks colour). Plain drawBitmap of the whole
+    // 446x446 image at (4,4) -- never drawBitmap2 crop (v39).
+    hidden function ringBitmap(pct as Number)
+            as WatchUi.BitmapResource or Null {
+        if (_ringCachePct != pct) {
+            _ringCachePct = pct;
+            _ringCache = null;
+            if (_ringIds == null) {
+                _ringIds = [
+                $.Rez.Drawables.Ring000, $.Rez.Drawables.Ring001, $.Rez.Drawables.Ring002, $.Rez.Drawables.Ring003, $.Rez.Drawables.Ring004, $.Rez.Drawables.Ring005,
+                $.Rez.Drawables.Ring006, $.Rez.Drawables.Ring007, $.Rez.Drawables.Ring008, $.Rez.Drawables.Ring009, $.Rez.Drawables.Ring010, $.Rez.Drawables.Ring011,
+                $.Rez.Drawables.Ring012, $.Rez.Drawables.Ring013, $.Rez.Drawables.Ring014, $.Rez.Drawables.Ring015, $.Rez.Drawables.Ring016, $.Rez.Drawables.Ring017,
+                $.Rez.Drawables.Ring018, $.Rez.Drawables.Ring019, $.Rez.Drawables.Ring020, $.Rez.Drawables.Ring021, $.Rez.Drawables.Ring022, $.Rez.Drawables.Ring023,
+                $.Rez.Drawables.Ring024, $.Rez.Drawables.Ring025, $.Rez.Drawables.Ring026, $.Rez.Drawables.Ring027, $.Rez.Drawables.Ring028, $.Rez.Drawables.Ring029,
+                $.Rez.Drawables.Ring030, $.Rez.Drawables.Ring031, $.Rez.Drawables.Ring032, $.Rez.Drawables.Ring033, $.Rez.Drawables.Ring034, $.Rez.Drawables.Ring035,
+                $.Rez.Drawables.Ring036, $.Rez.Drawables.Ring037, $.Rez.Drawables.Ring038, $.Rez.Drawables.Ring039, $.Rez.Drawables.Ring040, $.Rez.Drawables.Ring041,
+                $.Rez.Drawables.Ring042, $.Rez.Drawables.Ring043, $.Rez.Drawables.Ring044, $.Rez.Drawables.Ring045, $.Rez.Drawables.Ring046, $.Rez.Drawables.Ring047,
+                $.Rez.Drawables.Ring048, $.Rez.Drawables.Ring049, $.Rez.Drawables.Ring050, $.Rez.Drawables.Ring051, $.Rez.Drawables.Ring052, $.Rez.Drawables.Ring053,
+                $.Rez.Drawables.Ring054, $.Rez.Drawables.Ring055, $.Rez.Drawables.Ring056, $.Rez.Drawables.Ring057, $.Rez.Drawables.Ring058, $.Rez.Drawables.Ring059,
+                $.Rez.Drawables.Ring060, $.Rez.Drawables.Ring061, $.Rez.Drawables.Ring062, $.Rez.Drawables.Ring063, $.Rez.Drawables.Ring064, $.Rez.Drawables.Ring065,
+                $.Rez.Drawables.Ring066, $.Rez.Drawables.Ring067, $.Rez.Drawables.Ring068, $.Rez.Drawables.Ring069, $.Rez.Drawables.Ring070, $.Rez.Drawables.Ring071,
+                $.Rez.Drawables.Ring072, $.Rez.Drawables.Ring073, $.Rez.Drawables.Ring074, $.Rez.Drawables.Ring075, $.Rez.Drawables.Ring076, $.Rez.Drawables.Ring077,
+                $.Rez.Drawables.Ring078, $.Rez.Drawables.Ring079, $.Rez.Drawables.Ring080, $.Rez.Drawables.Ring081, $.Rez.Drawables.Ring082, $.Rez.Drawables.Ring083,
+                $.Rez.Drawables.Ring084, $.Rez.Drawables.Ring085, $.Rez.Drawables.Ring086, $.Rez.Drawables.Ring087, $.Rez.Drawables.Ring088, $.Rez.Drawables.Ring089,
+                $.Rez.Drawables.Ring090, $.Rez.Drawables.Ring091, $.Rez.Drawables.Ring092, $.Rez.Drawables.Ring093, $.Rez.Drawables.Ring094, $.Rez.Drawables.Ring095,
+                $.Rez.Drawables.Ring096, $.Rez.Drawables.Ring097, $.Rez.Drawables.Ring098, $.Rez.Drawables.Ring099, $.Rez.Drawables.Ring100
+                ];
+            }
+            try {
+                _ringCache = WatchUi.loadResource(_ringIds[pct])
+                    as BitmapResource;
+            } catch (e) { _ringCache = null; }
+        }
+        return _ringCache;
+    }
+
     // Outer battery ring r=219; top sector (20 deg) holds the battery.
     // Gold arc starts at the sector's right end (Garmin 80 deg) and
     // runs clockwise, length = battery % of the remaining 340 deg.
@@ -673,7 +722,18 @@ class MinimalRingView extends WatchUi.WatchFace {
         if (frac < 0.0) { frac = 0.0; }
         if (frac > 1.0) { frac = 1.0; }
         var color = ringColor(battery);
-        drawRingArc(dc, cx, cy, 220, 3, 80, 340.0, frac, color);
+        var ringBmp = null;
+        if (color == GOLD && w == 454 && h == 454) {
+            var pct = (battery + 0.5).toNumber();
+            if (pct < 0) { pct = 0; }
+            if (pct > 100) { pct = 100; }
+            ringBmp = ringBitmap(pct);
+        }
+        if (ringBmp != null) {
+            dc.drawBitmap(4, 4, ringBmp);
+        } else {
+            drawRingArc(dc, cx, cy, 220, 3, 80, 340.0, frac, color);
+        }
 
         // Top gold sector (inner r=194), gradient-filled like
         // the bottom plaque (v36: gold fill, black inset gone).

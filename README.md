@@ -1,4 +1,27 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v40)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v41)
+
+v41: outer battery ring pre-rendered as 101 PNGs (user asked
+for per-percent images, size no object). make_static.py
+make_rings() (or `python3 make_static.py ring`, ~25s) writes
+resources/drawables/ring_000..ring_100.png, each 446x446
+transparent at origin (4,4), replicating drawRingArc gold
+exactly: centre (227,227) r=220 pen 3, feather bands at half
+colour, start 80deg clockwise 340deg x pct, solid deep->bright,
+last 28deg fading bright->black. 8x supersample, premultiplied
+BOX downscale (area-average AA, no LANCZOS ringing on the thin
+band), Bayer dither. Code rounds battery to whole percent,
+caches the loaded bitmap, reloads only on percent change, one
+plain drawBitmap per wake (never drawBitmap2, v39). Non-gold
+Customize, low-battery red and load failure fall back to the
+retained drawRingArc segment drawing. AOD dim arc unchanged.
+Draw ops per full update ~550 -> ~130 (ring ~426 -> 1). PNGs
+total 1,454,221 bytes; .prg 182,460 -> 1,574,476 bytes.
+Offline pixel check (ring_086): start (151,111,31), solid end
+bright (255,226,130), tail fades to ~black, nothing past tail.
+Not yet device-verified: decoded 446x446 bitmap graphics-pool
+memory (~0.8MB if RGBA; load failure falls back safely, but
+watch whether metal digits still load), ring/sector seam and
+edge fidelity, wake speed.
 
 v40: fix hollow-box weather icon on clear days. The sun-rays
 glyph "I" existed in the IconFont atlas (make_icons.py CUSTOM)
