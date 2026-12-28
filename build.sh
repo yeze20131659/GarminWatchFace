@@ -5,6 +5,9 @@
 # ~/.Garmin/ConnectIQ/Devices). No Garmin account needed for this build.
 set -e
 cd "$(dirname "$0")"
+# A glyph missing from fonts.xml filter is silently dropped by the
+# compiler and renders as a hollow box on device (v40); fail early.
+python3 check_fonts.py
 export JAVA_HOME="$PWD/toolchain/jdk"
 export PATH="$JAVA_HOME/bin:$PATH"
 # monkeyc looks for device profiles under $user.home/.Garmin/ConnectIQ/Devices

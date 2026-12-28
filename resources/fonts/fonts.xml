@@ -18,7 +18,7 @@
         <font id="Audio30" filename="Audio30.fnt" filter="0123456789:%kh.-/" antialias="true" />
         <font id="Audio24" filename="Audio24.fnt" filter="0123456789:%kh.-/" antialias="true" />
         <font id="LogoFont" filename="LogoFont.fnt" filter="FP" antialias="true" />
-        <font id="IconFont" filename="IconFont.fnt" filter="BATESRFHGJKLMNOPQUVWX" antialias="true" />
+        <font id="IconFont" filename="IconFont.fnt" filter="BATESRFHGIJKLMNOPQUVWX" antialias="true" />
         <font id="SectorFontTop" filename="SectorFontTop.fnt" filter="!#$%'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrst" antialias="true" />
         <font id="SectorFontBottom" filename="SectorFontBottom.fnt" filter="!#$%'()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcd" antialias="true" />
     </fonts>

@@ -1,4 +1,17 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v39)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v40)
+
+v40: fix hollow-box weather icon on clear days. The sun-rays
+glyph "I" existed in the IconFont atlas (make_icons.py CUSTOM)
+and was drawn by drawConditionIcon for clear/fair/mostly-clear
+daytime, but was missing from the IconFont filter in fonts.xml,
+so the compiler dropped it and the watch rendered the missing-
+glyph box (first clear morning since v30 introduced the glyph
+layers; night crescent K/L were unaffected). Added "I" to the
+filter. Audited every bitmap font (Audio24/30/34/98, LogoFont,
+IconFont, SectorFontTop/Bottom): atlas glyphs vs filter now
+match exactly for all. Added check_fonts.py, run by build.sh
+before compiling, which fails the build on any atlas/filter
+mismatch so this class of bug cannot ship again.
 
 v39: emergency fix. On the real device (2026-12-28 00:05 photo)
 the v37/v38 metallic digits rendered as giant misplaced "0"s
