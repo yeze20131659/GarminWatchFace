@@ -15,6 +15,12 @@ in one drawBitmap each:
       status-icon vertical fade dividers x=201/253, y42..82
   resources/drawables/div_rows.png       374x58  at (40, 298)
       row rule y=302 x44..410 + row-2 divider x=227 y312..352
+  resources/drawables/div_v.png          9x60, pasted at (x-4, 238)
+      row-1 vertical divider, 52px fade line y242..294 (v42);
+      x follows the module gap, the image itself is fixed
+  resources/drawables/div_h_<len>.png    (len+8)x9, len 60..130
+      date side fade lines (v42); length varies with the date
+      text width, so one image per length, pasted at (x1-4, 100)
   resources/drawables/ring_<pct>.png     101 files, 446x446 at (4, 4)
       outer battery ring per whole percent (v41), transparent,
       deep->bright gradient + 28deg fade tail + feathered edges,
@@ -181,6 +187,29 @@ def make_bottom():
     print("static_bottom", img.size, "at (96,390)")
 
 
+def make_divider_strips():
+    # v42: the last segmented fade lines (date sides, row-1
+    # verticals) as paste-able strips. Same fade_line geometry /
+    # colours as the code drawing, 8x supersample + dither.
+    img = Image.new("RGBA", (9 * SS, 60 * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    fade_line(d, 4, 242, 4, 294, 0, 238)
+    dither(img.resize((9, 60), Image.LANCZOS)).save(
+        os.path.join(OUT, "div_v.png"))
+    print("div_v", (9, 60), "paste at (x-4,238)")
+    total = 0
+    for length in range(60, 131):
+        w = length + 8
+        img = Image.new("RGBA", (w * SS, 9 * SS), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        fade_line(d, 44, 104, 44 + length, 104, 40, 100)
+        path = os.path.join(OUT, "div_h_%03d.png" % length)
+        dither(img.resize((w, 9), Image.LANCZOS)).save(path)
+        total += os.path.getsize(path)
+    print("div_h_060..div_h_130, each (len+8)x9, total %d bytes"
+          % total)
+
+
 def make_dividers():
     ox, oy, w, h = 198, 40, 58, 44
     img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
@@ -199,6 +228,7 @@ def make_dividers():
     dither(img.resize((w, h), Image.LANCZOS)).save(
         os.path.join(OUT, "div_rows.png"))
     print("div_rows", (w, h), "at (40,298)")
+    make_divider_strips()
 
 
 def time_gradient_color(x):
@@ -346,6 +376,8 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if len(sys.argv) > 1 and sys.argv[1] == "ring":
         make_rings()
+    elif len(sys.argv) > 1 and sys.argv[1] == "dividers":
+        make_dividers()
     else:
         make_top()
         make_bottom()

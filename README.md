@@ -1,4 +1,19 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v41)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v42)
+
+v42: last segmented fade dividers pre-rendered as strips
+(make_static.py dividers). Row-1 verticals: one fixed div_v.png
+9x60 (52px fade line y242..294) pasted at the module-gap x.
+Date side lines: length follows the date text width, so
+div_h_060..div_h_130.png, one (len+8)x9 image per length,
+cached by length, pasted at (x1-4,100). Same fade geometry /
+colours as drawFadeLine, 8x supersample + Bayer dither, plain
+drawBitmap only. Non-gold Customize, load failure and
+out-of-range length fall back to the retained 48-segment
+drawFadeLine (div_status/div_rows bitmaps now gold-gated too).
+Segmented divider ops per full update 192 (4 lines x 48) -> 4
+pastes; total draw ops roughly ~240 -> ~50. Strip PNGs total
+~52KB; .prg 1,574,476 -> 1,660,396 bytes. Not yet
+device-verified: strip alignment/edges on device, wake speed.
 
 v41: outer battery ring pre-rendered as 101 PNGs (user asked
 for per-percent images, size no object). make_static.py

@@ -10,7 +10,14 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// MinimalRing v41: outer battery ring pre-rendered as 101 PNGs
+// MinimalRing v42: last segmented fade dividers (date side
+// lines, row-1 verticals) pre-rendered as strips (make_static.py
+// dividers): div_v.png fixed 52px vertical pasted at the module-
+// gap x, div_h_<len>.png per length 60..130 for the date lines
+// (length follows date text width), cached by length. Plain
+// drawBitmap; non-gold Customize and load failure fall back to
+// drawFadeLine segment drawing (also for div_status/div_rows).
+// v41: outer battery ring pre-rendered as 101 PNGs
 // (ring_000..ring_100, make_static.py), one plain drawBitmap per
 // wake instead of ~114 solid + 28 fade arc segments x3 with
 // feather strokes. Gold only; non-gold Customize, low-battery
@@ -145,6 +152,11 @@ class MinimalRingView extends WatchUi.WatchFace {
     hidden var _staticBottom as WatchUi.BitmapResource or Null = null;
     hidden var _divStatus as WatchUi.BitmapResource or Null = null;
     hidden var _divRows as WatchUi.BitmapResource or Null = null;
+    // v42 divider strips: fixed vertical + date-line per length.
+    hidden var _divV as WatchUi.BitmapResource or Null = null;
+    hidden var _divHIds as Array or Null = null;
+    hidden var _divHCache as WatchUi.BitmapResource or Null = null;
+    hidden var _divHCacheLen as Number = -1;
     // v39: metallic digit cells, [position][digit] resource ids,
     // plus a 4-slot cache of the currently displayed cells.
     hidden var _metalDigitIds as Array or Null = null;
@@ -252,6 +264,10 @@ class MinimalRingView extends WatchUi.WatchFace {
             _divRows = WatchUi.loadResource($.Rez.Drawables.DivRows)
                 as BitmapResource;
         } catch (e) { _divRows = null; }
+        try {
+            _divV = WatchUi.loadResource($.Rez.Drawables.DivV)
+                as BitmapResource;
+        } catch (e) { _divV = null; }
     }
 
     hidden function fontOr(font as Graphics.FontType or Null,
@@ -466,6 +482,58 @@ class MinimalRingView extends WatchUi.WatchFace {
                         (y1 + (y2 - y1) * t1).toNumber());
         }
         dc.setPenWidth(1);
+    }
+
+    // v42: paste a pre-rendered divider strip instead of 48
+    // segments (gold only; non-gold Customize / load failure /
+    // out-of-range length fall back to drawFadeLine above, same
+    // geometry and colours). Plain drawBitmap, never drawBitmap2.
+    hidden function drawDividerV(dc as Graphics.Dc, x as Number,
+                                 y1 as Number, y2 as Number) as Void {
+        if (y2 - y1 == 52 && Settings.ringColor() == GOLD
+                && _divV != null) {
+            dc.drawBitmap(x - 4, y1 - 4, _divV);
+        } else {
+            drawFadeLine(dc, x, y1, x, y2);
+        }
+    }
+
+    hidden function drawDividerH(dc as Graphics.Dc, x1 as Number,
+                                 x2 as Number, y as Number) as Void {
+        var len = x2 - x1;
+        if (len < 60 || len > 130 || Settings.ringColor() != GOLD) {
+            drawFadeLine(dc, x1, y, x2, y);
+            return;
+        }
+        if (_divHCacheLen != len) {
+            _divHCacheLen = len;
+            _divHCache = null;
+            if (_divHIds == null) {
+                _divHIds = [
+                $.Rez.Drawables.DivH060, $.Rez.Drawables.DivH061, $.Rez.Drawables.DivH062, $.Rez.Drawables.DivH063, $.Rez.Drawables.DivH064, $.Rez.Drawables.DivH065,
+                $.Rez.Drawables.DivH066, $.Rez.Drawables.DivH067, $.Rez.Drawables.DivH068, $.Rez.Drawables.DivH069, $.Rez.Drawables.DivH070, $.Rez.Drawables.DivH071,
+                $.Rez.Drawables.DivH072, $.Rez.Drawables.DivH073, $.Rez.Drawables.DivH074, $.Rez.Drawables.DivH075, $.Rez.Drawables.DivH076, $.Rez.Drawables.DivH077,
+                $.Rez.Drawables.DivH078, $.Rez.Drawables.DivH079, $.Rez.Drawables.DivH080, $.Rez.Drawables.DivH081, $.Rez.Drawables.DivH082, $.Rez.Drawables.DivH083,
+                $.Rez.Drawables.DivH084, $.Rez.Drawables.DivH085, $.Rez.Drawables.DivH086, $.Rez.Drawables.DivH087, $.Rez.Drawables.DivH088, $.Rez.Drawables.DivH089,
+                $.Rez.Drawables.DivH090, $.Rez.Drawables.DivH091, $.Rez.Drawables.DivH092, $.Rez.Drawables.DivH093, $.Rez.Drawables.DivH094, $.Rez.Drawables.DivH095,
+                $.Rez.Drawables.DivH096, $.Rez.Drawables.DivH097, $.Rez.Drawables.DivH098, $.Rez.Drawables.DivH099, $.Rez.Drawables.DivH100, $.Rez.Drawables.DivH101,
+                $.Rez.Drawables.DivH102, $.Rez.Drawables.DivH103, $.Rez.Drawables.DivH104, $.Rez.Drawables.DivH105, $.Rez.Drawables.DivH106, $.Rez.Drawables.DivH107,
+                $.Rez.Drawables.DivH108, $.Rez.Drawables.DivH109, $.Rez.Drawables.DivH110, $.Rez.Drawables.DivH111, $.Rez.Drawables.DivH112, $.Rez.Drawables.DivH113,
+                $.Rez.Drawables.DivH114, $.Rez.Drawables.DivH115, $.Rez.Drawables.DivH116, $.Rez.Drawables.DivH117, $.Rez.Drawables.DivH118, $.Rez.Drawables.DivH119,
+                $.Rez.Drawables.DivH120, $.Rez.Drawables.DivH121, $.Rez.Drawables.DivH122, $.Rez.Drawables.DivH123, $.Rez.Drawables.DivH124, $.Rez.Drawables.DivH125,
+                $.Rez.Drawables.DivH126, $.Rez.Drawables.DivH127, $.Rez.Drawables.DivH128, $.Rez.Drawables.DivH129, $.Rez.Drawables.DivH130
+                ];
+            }
+            try {
+                _divHCache = WatchUi.loadResource(_divHIds[len - 60])
+                    as BitmapResource;
+            } catch (e) { _divHCache = null; }
+        }
+        if (_divHCache != null) {
+            dc.drawBitmap(x1 - 4, y - 4, _divHCache);
+        } else {
+            drawFadeLine(dc, x1, y, x2, y);
+        }
     }
 
     // Strong-contrast gradient endpoints derived from the ring colour.
@@ -905,9 +973,9 @@ class MinimalRingView extends WatchUi.WatchFace {
             var dowInkW = dowW - 2 * trim;
             var totalW = mdW + 6 + dowInkW;
             var x = (w - totalW) / 2;
-            if (x > 64) { drawFadeLine(dc, 40, 104, x - 16, 104); }
+            if (x > 64) { drawDividerH(dc, 40, x - 16, 104); }
             if (x + totalW < w - 64) {
-                drawFadeLine(dc, x + totalW + 16, 104, w - 40, 104);
+                drawDividerH(dc, x + totalW + 16, w - 40, 104);
             }
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, 104, _fontDate, md,
@@ -1083,7 +1151,7 @@ class MinimalRingView extends WatchUi.WatchFace {
         drawStatusIcon(dc, 175, 62, "B", notif > 0);
         drawStatusIcon(dc, 227, 62, "A", alarms > 0);
         drawStatusIcon(dc, 279, 62, "T", connected);
-        if (_divStatus != null) {
+        if (_divStatus != null && Settings.ringColor() == GOLD) {
             dc.drawBitmap(198, 40, _divStatus);
         } else {
             drawFadeLine(dc, 201, 42, 201, 82);
@@ -1174,15 +1242,15 @@ class MinimalRingView extends WatchUi.WatchFace {
                              HEART_RED, 1, cond);
         var bRec = drawModule(dc, font, 350, 268, recoveryText,
                               GOLD, 2, cond);
-        drawFadeLine(dc, (bSteps[1] + bHr[0]) / 2, 242,
-                     (bSteps[1] + bHr[0]) / 2, 294);
-        drawFadeLine(dc, (bHr[1] + bRec[0]) / 2, 242,
-                     (bHr[1] + bRec[0]) / 2, 294);
+        drawDividerV(dc, (bSteps[1] + bHr[0]) / 2, 242, 294);
+        drawDividerV(dc, (bHr[1] + bRec[0]) / 2, 242, 294);
 
         // Horizontal rule + row-2 divider: static bitmap when
         // loaded (drawn after row 2 below via _divRows), else
         // fade lines here and after row 2.
-        if (_divRows == null) {
+        var useDivRows = (_divRows != null
+                          && Settings.ringColor() == GOLD);
+        if (!useDivRows) {
             drawFadeLine(dc, 44, 302, 410, 302);
         }
 
@@ -1198,7 +1266,7 @@ class MinimalRingView extends WatchUi.WatchFace {
                    rainText, RAIN_TINT, 3, cond);
         drawModule(dc, font, 227 + 42 + (36 + bbTw) / 2, 334,
                    bbText, BB_BLUE, 4, cond);
-        if (_divRows != null) {
+        if (useDivRows) {
             dc.drawBitmap(40, 298, _divRows);
         } else {
             drawFadeLine(dc, 227, 312, 227, 352);

@@ -7,6 +7,81 @@
     <bitmap id="StaticBottom" filename="static_bottom.png" packingFormat="png" automaticPalette="false" dithering="none"/>
     <bitmap id="DivStatus" filename="div_status.png" packingFormat="png" automaticPalette="false" dithering="none"/>
     <bitmap id="DivRows" filename="div_rows.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <!-- v42: remaining fade dividers as strips (make_static.py dividers):
+         div_v row-1 vertical (fixed 52px), div_h_<len> date side lines
+         per length 60..130. Plain drawBitmap only. -->
+    <bitmap id="DivV" filename="div_v.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH060" filename="div_h_060.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH061" filename="div_h_061.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH062" filename="div_h_062.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH063" filename="div_h_063.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH064" filename="div_h_064.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH065" filename="div_h_065.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH066" filename="div_h_066.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH067" filename="div_h_067.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH068" filename="div_h_068.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH069" filename="div_h_069.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH070" filename="div_h_070.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH071" filename="div_h_071.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH072" filename="div_h_072.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH073" filename="div_h_073.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH074" filename="div_h_074.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH075" filename="div_h_075.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH076" filename="div_h_076.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH077" filename="div_h_077.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH078" filename="div_h_078.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH079" filename="div_h_079.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH080" filename="div_h_080.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH081" filename="div_h_081.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH082" filename="div_h_082.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH083" filename="div_h_083.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH084" filename="div_h_084.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH085" filename="div_h_085.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH086" filename="div_h_086.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH087" filename="div_h_087.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH088" filename="div_h_088.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH089" filename="div_h_089.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH090" filename="div_h_090.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH091" filename="div_h_091.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH092" filename="div_h_092.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH093" filename="div_h_093.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH094" filename="div_h_094.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH095" filename="div_h_095.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH096" filename="div_h_096.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH097" filename="div_h_097.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH098" filename="div_h_098.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH099" filename="div_h_099.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH100" filename="div_h_100.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH101" filename="div_h_101.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH102" filename="div_h_102.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH103" filename="div_h_103.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH104" filename="div_h_104.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH105" filename="div_h_105.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH106" filename="div_h_106.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH107" filename="div_h_107.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH108" filename="div_h_108.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH109" filename="div_h_109.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH110" filename="div_h_110.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH111" filename="div_h_111.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH112" filename="div_h_112.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH113" filename="div_h_113.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH114" filename="div_h_114.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH115" filename="div_h_115.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH116" filename="div_h_116.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH117" filename="div_h_117.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH118" filename="div_h_118.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH119" filename="div_h_119.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH120" filename="div_h_120.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH121" filename="div_h_121.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH122" filename="div_h_122.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH123" filename="div_h_123.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH124" filename="div_h_124.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH125" filename="div_h_125.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH126" filename="div_h_126.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH127" filename="div_h_127.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH128" filename="div_h_128.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH129" filename="div_h_129.png" packingFormat="png" automaticPalette="false" dithering="none"/>
+    <bitmap id="DivH130" filename="div_h_130.png" packingFormat="png" automaticPalette="false" dithering="none"/>
     <!-- v39: metallic digits as 40 individual 92x72 cell bitmaps
          (position x digit), drawn with plain drawBitmap. The v37/v38
          single 920x288 atlas cropped via drawBitmap2 source rect
