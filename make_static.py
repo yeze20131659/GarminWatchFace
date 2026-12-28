@@ -47,9 +47,18 @@ Bayer dithering on gradient areas to break up 8-bit banding (v38).
 The bitmaps are declared packingFormat="png" automaticPalette=
 "false" in drawables.xml so gradients are not palette-quantized.
 Non-gold Customize colours fall back to the old slice drawing.
+
+v43: medium brushed-metal texture (user picked the middle of
+three preview strengths) baked into the time digits, the 101
+ring images and the top/bottom plaque backgrounds. Horizontal
+row noise +-10 plus per-pixel noise +-5 (8-bit channels) added
+at final resolution on top of the unchanged gradient base;
+dividers stay smooth. Noise is a deterministic function of
+global face coordinates, so the texture is identical across
+all 101 ring percentages and lines up between pieces.
 """
 from PIL import Image, ImageDraw, ImageFont
-import math, os
+import math, os, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "resources", "drawables")
@@ -90,6 +99,35 @@ def dither(img):
             px[i, j] = (max(0, min(255, round(r + off))),
                         max(0, min(255, round(g + off))),
                         max(0, min(255, round(b + off))), a)
+    return img
+
+
+_ROW_NOISE = [random.Random(1000 + y).randint(-10, 10)
+              for y in range(454)]
+
+
+def brush_offset(gx, gy):
+    """v43 medium brushing: row noise +-10 + pixel noise +-5,
+    deterministic in global face coordinates."""
+    return _ROW_NOISE[gy % 454] + random.Random(
+        gy * 454 + gx).randint(-5, 5)
+
+
+def brush(img, ox, oy):
+    """Add brushed texture to opaque pixels of a final-res image
+    whose top-left sits at global (ox, oy). Edge pixels
+    (alpha < 200) stay clean, like dither()."""
+    px = img.load()
+    w, h = img.size
+    for j in range(h):
+        for i in range(w):
+            r, g, b, a = px[i, j]
+            if a < 200:
+                continue
+            n = brush_offset(ox + i, oy + j)
+            px[i, j] = (max(0, min(255, r + n)),
+                        max(0, min(255, g + n)),
+                        max(0, min(255, b + n)), a)
     return img
 
 
@@ -155,7 +193,7 @@ def fade_line(d, x1, y1, x2, y2, ox, oy):
 
 
 def make_top():
-    img = dither(sector_image(160, 0, 134, 56, 74, 106))
+    img = brush(dither(sector_image(160, 0, 134, 56, 74, 106)), 160, 0)
     img.save(os.path.join(OUT, "static_top.png"))
     print("static_top", img.size, "at (160,0)")
 
@@ -173,7 +211,8 @@ def make_bottom():
             ([(349, 394), (333, 406)], 2, GOLD)]:
         d.line([((x - ox) * SS, (y - oy) * SS) for x, y in pts],
                fill=col + (255,), width=width * SS)
-    img = dither(big.resize((w, h), Image.LANCZOS))
+    # Brush plaque + ticks at final res; lettering stays clean.
+    img = brush(dither(big.resize((w, h), Image.LANCZOS)), ox, oy)
     # FENIX PRO lettering from the LogoFont coverage atlas:
     # F glyph black, P glyph white, drawn at (140,400) on device.
     logo = Image.open(os.path.join(HERE, "resources", "fonts",
@@ -280,8 +319,12 @@ def make_metal_digits():
                 col = metal_ramp(base, j / (cell_h - 1.0))
                 for i in range(cell_w):
                     if cov[i, j]:
-                        # Bayer dither on the ramp (v38 anti-banding)
+                        # Bayer dither (v38) + v43 brushing,
+                        # global coords so rows line up across
+                        # the four digit cells; clean edges.
                         off = (_BAYER[j % 4][i % 4] + 0.5) / 16.0 - 0.5
+                        if cov[i, j] >= 200:
+                            off += brush_offset(cx - 46 + i, 146 + j)
                         px[i, j] = (max(0, min(255, round(col[0] + off))),
                                     max(0, min(255, round(col[1] + off))),
                                     max(0, min(255, round(col[2] + off))),
@@ -327,6 +370,10 @@ def make_rings():
     idx = np.concatenate(idx_list)
     trav = np.concatenate(trav_list)
     cov = np.concatenate(cov_list)
+    global _RING_BRUSH
+    _RING_BRUSH = np.array(
+        [[brush_offset(ox + i, oy + j) for i in range(w)]
+         for j in range(h)], dtype=np.int16)
     deep = np.array(DEEP, dtype=np.float64)
     bright = np.array(BRIGHT, dtype=np.float64)
     total_bytes = 0
@@ -364,6 +411,12 @@ def make_rings():
         out[:, :, 3] = np.where(nz, alpha, 0)
         img = dither(Image.fromarray(np.round(out).astype(np.uint8),
                                      "RGBA").copy())
+        arr = np.asarray(img).astype(np.int16)
+        opaque = arr[:, :, 3] >= 200
+        arr[:, :, :3] = np.clip(
+            arr[:, :, :3] + np.where(opaque, _RING_BRUSH, 0)[:, :, None],
+            0, 255)
+        img = Image.fromarray(arr.astype(np.uint8), "RGBA")
         path = os.path.join(OUT, "ring_%03d.png" % pct)
         img.save(path, optimize=True)
         total_bytes += os.path.getsize(path)

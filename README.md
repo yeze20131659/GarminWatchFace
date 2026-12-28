@@ -1,4 +1,22 @@
-# Minimal Ring — Fenix 9 Pro 47mm watch face (v42)
+# Minimal Ring — Fenix 9 Pro 47mm watch face (v43)
+
+v43: medium brushed-metal texture baked into the pre-rendered
+images (user picked the middle of three preview strengths:
+fine/medium/coarse). Applied to the metallic time digits, the
+101 ring images and the top/bottom plaque backgrounds
+(static_top/static_bottom; FENIX PRO lettering and dividers
+stay smooth). Horizontal row noise +-10 plus per-pixel noise
++-5 (8-bit channels) added at final resolution over the
+unchanged gradient base, opaque pixels only so edges stay
+clean. Noise is a deterministic function of global face
+coordinates (make_static.py brush_offset), so the texture is
+identical across all 101 ring percentages (no shimmer as
+battery drains) and rows line up across digit cells/plaques.
+Regenerated all images with `python3 make_static.py`; divider
+PNGs byte-identical. Noise hurts PNG compression: ring PNGs
+1,454,221 -> 1,618,894 bytes, .prg 1,660,396 -> 1,990,236
+bytes. Not yet device-verified: brushing visibility/strength
+on the AMOLED panel, any moire with the pixel grid.
 
 v42: last segmented fade dividers pre-rendered as strips
 (make_static.py dividers). Row-1 verticals: one fixed div_v.png
